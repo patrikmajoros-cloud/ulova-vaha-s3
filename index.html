@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Úľová váha</title>
-<meta name="verzia" content="22">
+<meta name="verzia" content="23">
+<!-- údaje smú odísť iba do ThingSpeaku, nikam inam -->
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://api.thingspeak.com; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'">
 <meta name="theme-color" content="#8cc4e6">
 <script>
 // vzhľad (svetlý / tmavý) a ročné obdobie sa nastavia ešte pred vykreslením, aby stránka neblikla
@@ -288,7 +290,7 @@ document.documentElement.dataset.obdobie = OBDOBIA.includes(skusObdobie) ? skusO
       <p>Vlastný názov a heslo tejto Wi-Fi si nastavíš na displeji (Nastavenia → Nastaviť cez mobil → Zmeniť názov) alebo v mobile. Na túto stránku sa heslo zámerne neposiela, aby nebolo na internete.</p>
       <p><b>Už si vymenil router alebo váhu presunul a nemeria?</b> Tlačidlo funguje cez internet, takže sa k váhe bez Wi-Fi nedostane. Vtedy podrž tlačidlo na váhe 3 sekundy a nastav ju cez mobil, alebo na displeji otvor Nastavenia → Wi-Fi.</p></details>
     </div></div>
-    <div class="cast"><div><h3>Upozornenia</h3><p class="help" id="upozorneniaStav">Stránka ti pípne a pošle oznámenie, keď váha zapne Wi-Fi, keď sa vynuluje, alebo keď to vyzerá na roj. Musí však zostať otvorená, hoci aj v inom okne.</p></div><div>
+    <div class="cast"><div><h3>Upozornenia</h3><p class="help" id="upozorneniaStav">Stránka ti pípne a pošle oznámenie, keď váha zapne Wi-Fi, keď sa vynuluje, a keď úľ náhle stratí váhu (možné rojenie). Musí však zostať otvorená, hoci aj v inom okne. Čo sa stalo, kým bola zatvorená, ti povie hneď po otvorení.</p></div><div>
       <button id="zapniUpozornenia" class="ghost">Zapnúť upozornenia</button>
     </div></div>
     <div>
@@ -364,7 +366,7 @@ document.documentElement.dataset.obdobie = OBDOBIA.includes(skusObdobie) ? skusO
   </section>
 </main>
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js" integrity="sha384-dug+JxfBvklEQdJ4AYuBBAIScUz0bVN73xpy273gcAwHjb3qI0fXmuYNaNfdyYJG" crossorigin="anonymous"></script>
 <script>
 const $ = id => document.getElementById(id);
 let graf = null, dni = 1, cisloPoziadavky = 0;
@@ -796,10 +798,11 @@ function kontrolaThingSpeak() {
 }
 
 // ---------- stiahnutie dát do Excelu (.xlsx s formátovaním) ----------
-function nacitajSkript(src) {
+// odtlačok (integrity): prehliadač cudzí skript spustí, len ak ho nikto nezmenil
+function nacitajSkript(src, odtlacok) {
   return new Promise((ok, chyba) => {
     if (document.querySelector(`script[src="${src}"]`)) return ok();
-    const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = chyba;
+    const e = document.createElement('script'); e.src = src; e.integrity = odtlacok; e.crossOrigin = 'anonymous'; e.onload = ok; e.onerror = chyba;
     document.head.appendChild(e);
   });
 }
@@ -813,7 +816,7 @@ $('stiahnut').onclick = async () => {
   if (!body.length) { tl.textContent = 'Žiadne merania v grafe'; setTimeout(() => tl.textContent = povodny, 3000); return; }
   tl.textContent = 'Pripravujem…';
   try {
-    await nacitajSkript('https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js');
+    await nacitajSkript('https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js', 'sha384-Pqp51FUN2/qzfxZxBCtF0stpc9ONI6MYZpVqmo8m20SoaQCzf+arZvACkLkirlPz');
     const wb = new ExcelJS.Workbook();
     wb.creator = 'Úľová váha';
     const ZLTA = 'FFD98E04', SVETLA = 'FFFBE9C4', ZELENA = 'FF2E8B57', CERVENA = 'FFC0392B';
@@ -973,11 +976,13 @@ function skontrolujUdalosti(dva) {
       if (/Vynulovane/.test(z.stav)) upozorni('⚖️ Váha je vynulovaná', 'Teraz môžeš položiť úľ.');
       if (/HX711/.test(z.stav)) upozorni('⚠️ Váha nevie vážiť', 'Skontroluj káble k doštičke HX711.');
     }
-    const roj = [...$('analyza').querySelectorAll('li.pozor')].find(li => /rojenie/.test(li.textContent));
-    if (roj && citaj('ulovaVahaRoj') !== roj.textContent) {
-      pis('ulovaVahaRoj', roj.textContent);
-      upozorni('⚠️ Možné rojenie', roj.textContent.trim());
-    }
+  }
+  // náhly pokles hlási aj vtedy, keď prišiel ešte pred otvorením stránky; ten istý pokles len raz
+  const n = nahlyPokles, kanal = (nacitajPrihlasenie() || {}).kanal, stary = citaj('ulovaVahaPokles');
+  if (upoz.zapnute && n && !(stary && stary.kanal === kanal && +n.t <= stary.t + 3600000)) {
+    pis('ulovaVahaPokles', { kanal, t: +n.t });
+    upozorni(n.roj ? '⚠️ Možné rojenie' : '⚠️ Úľ náhle stratil váhu',
+      `${denCas(n.t)} ubudlo ${kg2(-n.r).slice(1)}. ` + (n.roj ? 'Skontroluj úľ a okolie.' : 'Ak si z úľa nič nezobral, skontroluj ho.'));
   }
   if (posl && (!videne || posl.t > videne)) videne = posl.t;
 }
@@ -1030,7 +1035,9 @@ $('ulozKal').onclick = async () => {
 };
 
 // ---------- rozbor: čo sa deje v úli ----------
+let nahlyPokles = null;     // posledný náhly pokles za 48 hodín: { t, r, roj }
 function rozbor(dva, tyzden) {
+  nahlyPokles = null;
   const vystup = [];
   const pridaj = (ik, text, pozor) => vystup.push({ ik, text, pozor });
   const body = dva.filter(z => z.kg != null);
@@ -1078,7 +1085,9 @@ function rozbor(dva, tyzden) {
   }
   if (pokles && pokles.r <= -Math.min(1, U.roj[0])) {
     const h = pokles.t.getHours();
-    if (rojenie && -pokles.r >= U.roj[0] && -pokles.r <= U.roj[1] && h >= 9 && h <= 17) {
+    const roj = rojenie && -pokles.r >= U.roj[0] && -pokles.r <= U.roj[1] && h >= 9 && h <= 17;
+    nahlyPokles = { ...pokles, roj };
+    if (roj) {
       pridaj('⚠️', `${denCas(pokles.t)} úľ náhle stratil ${kg2(-pokles.r).slice(1)}. Cez deň v sezóne rojenia to často znamená <b>rojenie</b>. Skontroluj úľ a okolie.`, true);
     } else {
       pridaj('✋', `${denCas(pokles.t)} úľ náhle stratil ${kg2(-pokles.r).slice(1)}. Asi si niečo z úľa zobral alebo bol otvorený. Ak si to nebol ty, skontroluj úľ.`, true);
