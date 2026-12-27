@@ -57,17 +57,18 @@ try { const t = localStorage.getItem('ulovaVahaVzhlad'); if (t === 'svetly' || t
   .stats { grid-template-columns: repeat(2, 1fr); }
   /* PC a tablet: 4 okienka vedľa seba, graf vyšší */
   @media (min-width: 760px) {
-    .stats { grid-template-columns: repeat(6, 1fr); }
+    .stats { grid-template-columns: repeat(4, 1fr); }
     main { padding: 24px 32px; }
     .chartbox { height: calc(100vh - 320px); min-height: 320px; }
   }
+  @media (min-width: 1050px) { .stats { grid-template-columns: repeat(7, 1fr); } .stat { padding-left: 12px; padding-right: 8px; } }
   /* mobil na šírku: všetko natesno, graf cez skoro celú obrazovku */
   @media (orientation: landscape) and (max-height: 500px) {
     main { padding: 8px 16px; }
     header { margin-bottom: 8px; }
     h1 { font-size: 1.1rem; }
     header button { padding: 4px 10px; font-size: .85rem; }
-    .stats { grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 8px; }
+    .stats { grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 8px; }
     .stat { padding: 6px 10px; }
     .stat .v { font-size: 1.15rem; margin-top: 0; }
     .card { padding: 8px 12px; margin-bottom: 8px; }
@@ -127,6 +128,7 @@ try { const t = localStorage.getItem('ulovaVahaVzhlad'); if (t === 'svetly' || t
     <div id="kontrolaTS" class="card hidden" style="border:2px solid var(--bad)"></div>
     <div class="stats">
       <div class="stat"><div class="k">Hmotnosť teraz</div><div class="v" id="sTeraz">–</div></div>
+      <div class="stat"><div class="k">Med a včely</div><div class="v" id="sMed">–</div></div>
       <div class="stat"><div class="k">Zmena za 24 h</div><div class="v" id="sDen">–</div></div>
       <div class="stat"><div class="k">Teplota v úli</div><div class="v" id="sTeplota">–</div></div>
       <div class="stat"><div class="k">Vlhkosť v úli</div><div class="v" id="sVlhkost">–</div></div>
@@ -137,6 +139,7 @@ try { const t = localStorage.getItem('ulovaVahaVzhlad'); if (t === 'svetly' || t
     <div class="card">
       <div class="ranges" id="veliciny">
         <button data-vel="kg" class="on">Hmotnosť</button>
+        <button data-vel="med">Med a včely</button>
         <button data-vel="tep">Teplota v úli</button>
         <button data-vel="vlh">Vlhkosť v úli</button>
         <button data-vel="von">Teplota vonku</button>
@@ -161,7 +164,7 @@ try { const t = localStorage.getItem('ulovaVahaVzhlad'); if (t === 'svetly' || t
       <div style="position:relative;height:220px"><canvas id="grafDni"></canvas></div>
       <div id="dniSprava" class="help"></div>
     </div>
-    <div class="foot">verzia stránky 14</div>
+    <div class="foot">verzia stránky 15</div>
 
     <div class="card" style="margin-top:16px">
       <h3 style="margin-top:0">🐝 Čo sa deje v úli</h3>
@@ -283,7 +286,7 @@ try { const t = localStorage.getItem('ulovaVahaVzhlad'); if (t === 'svetly' || t
     <ol class="help" style="padding-left:18px;line-height:1.6">
       <li><b>Účet ThingSpeak (zadarmo):</b> na thingspeak.mathworks.com si založ účet. Tam sa ukladajú merania.</li>
       <li><b>Kanál:</b> klikni <b>Channels → New Channel</b>. Názov napr. „Úľová váha“. Zaškrtni a pomenuj tieto polia:<br>
-        Field 1 = Hmotnost, Field 2 = Teplota v uli, Field 3 = Vlhkost v uli, Field 4 = Teplota vonku, Field 5 = Nastavenia, Field 6 = Prikaz, Field 7 = Bateria, Field 8 = Interval.<br>
+        Field 1 = Hmotnost, Field 2 = Teplota v uli, Field 3 = Vlhkost v uli, Field 4 = Teplota vonku, Field 5 = Nastavenia, Field 6 = Prikaz, Field 7 = Bateria, Field 8 = Med a vcely.<br>
         Potom dole <b>Save Channel</b>.</li>
       <li><b>Prihlásenie sem:</b> Channel ID je hore pod názvom kanála. Write a Read API Key sú na karte <b>API Keys</b>. Zadaj ich hore do prihlásenia.</li>
       <li><b>Kód váhy:</b> po prihlásení otvor <b>⚙️ Nastavenia váhy</b> a daj <b>Kopírovať kód</b>.</li>
@@ -327,16 +330,18 @@ async function stiahni(p, dni, priemer, extra) {
   if (d === -1 || !d.feeds) throw new Error('zle');
   if (d.channel) kanalInfo = d.channel;
   return d.feeds.map(f => ({
-    t: new Date(f.created_at),
+    t: new Date(f.created_at), med: new Date(f.created_at) >= MED_OD ? cislo(f.field8) : null,
     kg: cislo(f.field1), tep: cislo(f.field2), vlh: cislo(f.field3),
     von: cislo(f.field4), nast: nastZTextu(f.field5),
-    prikaz: cislo(f.field6), bat: medzi(cislo(f.field7), 2, 5), int: medzi(cislo(f.field8), 1, 240),
+    prikaz: cislo(f.field6), bat: medzi(cislo(f.field7), 2, 5),
     stav: f.status || '',
   }));
 }
 // pri dlhších obdobiach priemery, inak by ThingSpeak poslal len posledných 8000 meraní
 const priemerPre = d => d >= 90 ? 240 : d >= 30 ? 60 : d >= 7 ? 20 : 0;
 
+// Pole 8 je „Med a včely“ (celková váha bez prázdneho úľa). Do tejto chvíle v ňom bol interval merania.
+const MED_OD = new Date('2026-12-27T15:15:00Z');
 const medzi = (x, a, b) => x != null && x >= a && x <= b ? x : null;
 
 async function zapis(polia) {
@@ -456,8 +461,9 @@ function ukazStatistiky(data) {
     $('posledne').innerHTML = 'Posledný údaj z váhy <b>' + denCas(p.t) + '</b> · ďalší asi <b id="odpocet">…</b>';
     odpocet();
   }
-  const iv = posledna(data, 'int');
-  document.querySelectorAll('.intervalText').forEach(e => e.textContent = N ? N.i : iv ? iv.int : '?');
+  document.querySelectorAll('.intervalText').forEach(e => e.textContent = N ? N.i : '?');
+  const m = posledna(data, 'med');
+  $('sMed').innerHTML = m ? `${m.med.toFixed(2)} <small>kg</small>` : N && prazdnyUl(N) <= 0 ? '<small>vyplň „Môj úľ“</small>' : '<small>čaká na váhu</small>';
   const t = posledna(data, 'tep'), v = posledna(data, 'vlh');
   $('sTeplota').innerHTML = t ? `${t.tep.toFixed(1)} <small>°C</small>` : '<small>zatiaľ nemeria</small>';
   $('sVlhkost').innerHTML = v ? `${v.vlh.toFixed(0)} <small>%</small>` : '<small>zatiaľ nemeria</small>';
@@ -467,7 +473,7 @@ function ukazStatistiky(data) {
 }
 
 // ---------- graf ----------
-const VEL = { kg: ['Hmotnosť', 'kg', 2], tep: ['Teplota v úli', '°C', 1], vlh: ['Vlhkosť v úli', '%', 0], von: ['Teplota vonku', '°C', 1] };
+const VEL = { kg: ['Hmotnosť', 'kg', 2], med: ['Med a včely', 'kg', 2], tep: ['Teplota v úli', '°C', 1], vlh: ['Vlhkosť v úli', '%', 0], von: ['Teplota vonku', '°C', 1] };
 let vel = 'kg';
 function nakresli(data) {
   const [nazov, jedn, miest] = VEL[vel];
@@ -518,7 +524,7 @@ pouziVzhlad();
 function kontrolaThingSpeak() {
   const k = $('kontrolaTS');
   if (!kanalInfo) return;
-  const treba = { field1: 'Hmotnost', field2: 'Teplota v uli', field3: 'Vlhkost v uli', field4: 'Teplota vonku', field5: 'Nastavenia', field6: 'Prikaz', field7: 'Bateria', field8: 'Interval' };
+  const treba = { field1: 'Hmotnost', field2: 'Teplota v uli', field3: 'Vlhkost v uli', field4: 'Teplota vonku', field5: 'Nastavenia', field6: 'Prikaz', field7: 'Bateria', field8: 'Med a vcely' };
   const chyba = Object.entries(treba).filter(([f]) => !kanalInfo[f]);
   if (!chyba.length) { k.classList.add('hidden'); return; }
   k.innerHTML = '⚠️ <b>V ThingSpeaku treba ešte zapnúť polia:</b> '
@@ -634,14 +640,15 @@ $('stiahnut').onclick = async () => {
       { header: 'Teplota v úli (°C)', key: 't', width: 12, style: { numFmt: '0.0' } },
       { header: 'Vlhkosť v úli (%)', key: 'v', width: 12, style: { numFmt: '0' } },
       { header: 'Teplota vonku (°C)', key: 'o', width: 12, style: { numFmt: '0.0' } },
+      { header: 'Med a včely (kg)', key: 'm', width: 12, style: { numFmt: '0.00' } },
     ];
     body.forEach((z, i) => {
       const lc = excelCas(z.t);
-      const r = s2.addRow({ d: lc, c: lc, kg: r2(z.kg), z: i ? r2(z.kg - body[i - 1].kg) : null, t: r2(z.tep), v: r2(z.vlh), o: r2(z.von) });
+      const r = s2.addRow({ d: lc, c: lc, kg: r2(z.kg), z: i ? r2(z.kg - body[i - 1].kg) : null, t: r2(z.tep), v: r2(z.vlh), o: r2(z.von), m: r2(z.med) });
       if (i) r.getCell('z').font = { color: { argb: z.kg - body[i - 1].kg >= 0 ? ZELENA : CERVENA } };
     });
     hlavicka(s2); pruhy(s2);
-    s2.autoFilter = 'A1:G1';
+    s2.autoFilter = 'A1:H1';
 
     // 3. Po dňoch
     const s3 = wb.addWorksheet('Po dňoch');
@@ -833,8 +840,7 @@ function rozbor(dva, tyzden) {
   const posl = body[body.length - 1];
 
   // 1. Posiela váha údaje?
-  const iv = posledna(dva, 'int');
-  const interval = N ? N.i : iv ? iv.int : 15;
+  const interval = N ? N.i : 15;
   const ticho = (Date.now() - posl.t.getTime()) / 60000;
   if (ticho > Math.max(3 * interval, 45)) {
     pridaj('📡', `Váha sa neozvala ${ticho > 120 ? Math.round(ticho / 60) + ' h' : Math.round(ticho) + ' min'}. Skontroluj batériu alebo Wi-Fi. Merania sa nestratia, váha ich pošle, keď sa znova pripojí.`, true);
@@ -1060,9 +1066,9 @@ function skontrolujPole6(s) {
 // Je to odhad: váha meria v okrúhlych časoch, ale keď nemá Wi-Fi, údaj príde neskôr.
 function dalsiCas() {
   const d = posledneData && posledneData.dva;
-  const p = d && posledna(d, 'kg'), iv = d && posledna(d, 'int');
-  if (!p || !(N || iv)) return null;
-  const k = ((nastVahy && nastVahy.n.i) || (iv && iv.int) || N.i) * 60000;
+  const p = d && posledna(d, 'kg');
+  if (!p || !N) return null;
+  const k = ((nastVahy && nastVahy.n.i) || N.i) * 60000;
   return { t: (Math.floor(p.t.getTime() / k) + 1) * k + 25000, k };
 }
 function odpocet() {
