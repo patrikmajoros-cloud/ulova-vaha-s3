@@ -4,263 +4,324 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Úľová váha</title>
-<meta name="theme-color" content="#d98e04">
+<meta name="theme-color" content="#8cc4e6">
 <script>
-// vzhľad (svetlý / tmavý) sa nastaví ešte pred vykreslením, aby stránka neblikla
+// vzhľad (svetlý / tmavý) a ročné obdobie sa nastavia ešte pred vykreslením, aby stránka neblikla
 try { const t = localStorage.getItem('ulovaVahaVzhlad'); if (t === 'svetly' || t === 'tmavy') document.documentElement.dataset.vzhlad = t; } catch (e) {}
+document.documentElement.dataset.obdobie = ['zima', 'jar', 'leto', 'jesen'][Math.floor((new Date().getMonth() + 1) % 12 / 3)];
 </script>
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐝</text></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M3 10 16 3l13 7v3H3z' fill='%2316324a'/><path d='M6 13h20v8H6z' fill='%23f2b522'/><path d='M6 21h20v8H6z' fill='%23d4512f'/></svg>">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;700&family=Source+Sans+3:wght@400;600&display=swap">
 <style>
-  :root {
-    --bg: #faf7f0; --card: #ffffff; --text: #2b2a26; --muted: #77736a;
-    --accent: #d98e04; --accent-soft: #fbe9c4; --line: #e8e2d4; --bad: #c0392b; --good: #2e8b57;
-    --on-accent: #ffffff; color-scheme: light;
-  }
-  /* tmavý vzhľad: podľa nastavenia mobilu alebo počítača, alebo keď si ho zapneš tlačidlom hore */
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-vzhlad="svetly"]) { --bg: #1b1a17; --card: #262521; --text: #f1ede4; --muted: #a29d91;
-      --accent: #f0a91c; --accent-soft: #3a3020; --line: #3a3832; --bad: #ff7d6b; --good: #5cc98a;
-      --on-accent: #1b1a17; color-scheme: dark; }
-  }
-  :root[data-vzhlad="tmavy"] { --bg: #1b1a17; --card: #262521; --text: #f1ede4; --muted: #a29d91;
-    --accent: #f0a91c; --accent-soft: #3a3020; --line: #3a3832; --bad: #ff7d6b; --good: #5cc98a;
-    --on-accent: #1b1a17; color-scheme: dark; }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text);
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  main { max-width: 1400px; margin: 0 auto; padding: 16px; }
-  #prihlasenie { max-width: 480px; margin: 40px auto; }
-  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
-  h1 { font-size: 1.4rem; margin: 0; }
-  h1 span { color: var(--accent); }
-  h1 { white-space: nowrap; }
-  #posledne { font-size: .85rem; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 16px; }
-  label { display: block; font-size: .9rem; color: var(--muted); margin: 12px 0 4px; }
-  input, select { width: 100%; padding: 12px; font-size: 1rem; border-radius: 10px; border: 1px solid var(--line);
-    background: var(--bg); color: var(--text); }
-  button { padding: 10px 16px; font-size: 1rem; border-radius: 10px; border: 1px solid var(--accent);
-    background: var(--accent); color: var(--on-accent); cursor: pointer; }
-  button.ghost { background: transparent; color: var(--accent); }
-  .help { font-size: .85rem; color: var(--muted); line-height: 1.4; }
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
-  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
-  .stat .k { font-size: .8rem; color: var(--muted); }
-  .stat .v { font-size: 1.7rem; font-weight: 700; margin-top: 4px; }
-  .stat .v small { font-size: .9rem; font-weight: 400; color: var(--muted); }
+  /* farby: v každej dvojici je prvá pre svetlý a druhá pre tmavý vzhľad */
+  :root { color-scheme: light dark;
+    --bg: light-dark(#ffffff, #0e1822); --plocha: light-dark(#eef4f8, #172534); --text: light-dark(#16283a, #eaf1f6); --muted: light-dark(#566a7b, #9db0bf);
+    --line: light-dark(#d5e0e8, #2a3b4b); --hlavna: light-dark(#16324a, #f2b522); --na-hlavnej: light-dark(#ffffff, #16283a);
+    --good: light-dark(#2f7d3b, #74c97f); --bad: light-dark(#bf3418, #ff8a70);
+    --g-kg: light-dark(#1d5f94, #6cb8ec); --g-med: light-dark(#c98a00, #f2b522); --g-tep: light-dark(#c8431f, #ff8a62); --g-vlh: light-dark(#14808a, #55c5cd); --g-von: light-dark(#6a55b5, #ab9bf0);
+    --kopec1: light-dark(#a9cf8f, #22443f); --kopec2: light-dark(#7fb765, #1b3834); --trava: light-dark(#5f9f48, #14302b);
+    --nebo1: light-dark(#8cc4e6, #0b1725); --nebo2: light-dark(#e3f3f7, #27476a); --koruna: light-dark(#4f8a45, #12302c); --sneh: transparent; }
+  :root[data-obdobie="jar"] { --koruna: light-dark(#f3bfd0, #6b4a60); }
+  :root[data-obdobie="jesen"] { --kopec1: light-dark(#e3c07a, #4a3f2c); --kopec2: light-dark(#cf9a4c, #3c3122); --trava: light-dark(#a8823f, #2d2619); --koruna: light-dark(#cf6a2c, #5a3420); }
+  :root[data-obdobie="zima"] { --kopec1: light-dark(#d3e4ee, #2c4a66); --kopec2: light-dark(#e6f0f5, #365776); --trava: light-dark(#f8fbfc, #40637f); --koruna: light-dark(#6d93a6, #1d3850); --sneh: light-dark(#ffffff, #c6d9e6); }
+  :root[data-vzhlad="svetly"] { color-scheme: light; }
+  :root[data-vzhlad="tmavy"] { color-scheme: dark; }
+
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.5 "Source Sans 3", "Segoe UI", system-ui, sans-serif; overflow-x: clip; }
+  h1, h2, h3, .cislo, nav button { font-family: "Familjen Grotesk", "Segoe UI", system-ui, sans-serif; }
+  h1, h2, h3 { line-height: 1.1; margin: 0; font-weight: 700; text-wrap: balance; }
+  h2 { font-size: clamp(26px, 3vw, 36px); letter-spacing: -.01em; }
+  h3 { font-size: 21px; }
+  p { margin: 0 0 12px; }
+  .hidden, [hidden] { display: none !important; }
+  .pas, .hore, .uvod, .oznam { padding-inline: max(5vw, 18px, 50vw - 620px); }
+  .pas { padding-block: clamp(32px, 4.5vw, 64px); }
+  .tien { background: var(--plocha); }
+  .help { color: var(--muted); font-size: 16px; }
+  .err { color: var(--bad); }
   .up { color: var(--good); } .down { color: var(--bad); }
-  .ranges { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-  .ranges button { background: transparent; color: var(--accent); padding: 6px 12px; font-size: .9rem; }
-  .ranges button.on { background: var(--accent); color: var(--on-accent); }
-  .chartbox { position: relative; height: clamp(260px, 60vh, 640px); }
-  .stats { grid-template-columns: repeat(2, 1fr); }
-  /* PC a tablet: 4 okienka vedľa seba, graf vyšší */
-  @media (min-width: 760px) {
-    .stats { grid-template-columns: repeat(4, 1fr); }
-    main { padding: 24px 32px; }
-    .chartbox { height: calc(100vh - 320px); min-height: 320px; }
+
+  button { font: 600 16px/1.2 "Source Sans 3", "Segoe UI", sans-serif; min-height: 44px; padding: 10px 20px; border-radius: 6px; border: 2px solid var(--hlavna); background: var(--hlavna); color: var(--na-hlavnej); cursor: pointer; }
+  button.ghost { background: transparent; color: var(--text); border-color: var(--line); }
+  button.ghost:hover { border-color: var(--hlavna); }
+  button:disabled { opacity: .5; cursor: default; }
+  :focus-visible { outline: 3px solid var(--g-med); outline-offset: 2px; }
+  label { display: block; font-size: 16px; margin: 14px 0 4px; }
+  input, select { width: 100%; min-height: 46px; padding: 10px 12px; font: inherit; border-radius: 6px; border: 1.5px solid light-dark(#a9bac7, #47596a); background: var(--bg); color: var(--text); }
+  .zas { display: flex; align-items: center; gap: 12px; min-height: 44px; margin: 0; }
+  .zas input { width: 22px; min-height: 22px; height: 22px; flex: none; accent-color: var(--g-kg); }
+  .row2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 0 16px; align-items: end; }
+  .rad { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+  /* ---------- krajina s úľom ---------- */
+  .scena { position: relative; background: linear-gradient(var(--nebo1), var(--nebo2) 78%); isolation: isolate; overflow: hidden; }
+  .krajina { position: absolute; inset: auto 0 0; width: 100%; height: 47%; z-index: -1; overflow: visible; }
+  .nizka { background: var(--nebo1); } .nizka .krajina { display: none; }
+  .hore { position: relative; display: flex; align-items: center; gap: 8px 28px; flex-wrap: wrap; padding-block: 16px; }
+  .hore h1 { font-size: 24px; margin-right: auto; }
+  nav { display: flex; gap: 4px; }
+  nav button { background: none; border: 0; border-bottom: 3px solid transparent; border-radius: 0; color: var(--text); padding: 8px 10px; font-size: 18px; font-weight: 500; }
+  nav button.on { border-color: currentColor; font-weight: 700; }
+  .ikona { width: 44px; padding: 0; display: grid; place-items: center; background: none; border-color: transparent; color: var(--text); }
+  .ikona svg { width: 24px; height: 24px; }
+  #odhlasit { background: none; border-color: transparent; color: var(--text); padding-inline: 8px; }
+  svg.c { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .uvod { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 24px; padding-top: 12px; align-items: start; }
+  .hodnoty { padding: 12px 0 104px; }
+  .hodnoty .k { font-size: 20px; font-weight: 600; }
+  .cislo { font-weight: 700; letter-spacing: -.03em; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .cislo small { font-size: .38em; letter-spacing: 0; font-weight: 500; }
+  #sTeraz { font-size: clamp(76px, 11vw, 148px); }
+  #sMed { font-size: clamp(46px, 5.6vw, 76px); }
+  #sTeraz .nic, #sMed .nic { font-size: 22px; white-space: normal; line-height: 1.2; display: block; }
+  .med { margin-top: 26px; }
+  .cislo button { display: block; margin-top: 10px; letter-spacing: 0; border-color: currentColor; }
+  #sDen { font-weight: 600; font-size: 20px; margin: 8px 0 0; }
+  #posledne { margin-top: 22px; }
+  .stojan { position: relative; align-self: end; max-width: 640px; width: 100%; justify-self: end; padding-bottom: 22px; }
+  .stojan > svg { display: block; width: 70%; height: auto; }
+  .pri { position: absolute; left: 74%; right: 0; font-size: 17px; line-height: 1.2; }
+  .pri b { display: block; font: 700 clamp(22px, 2.6vw, 32px)/1.1 "Familjen Grotesk", "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; }
+  .pri b small { font-size: 17px; font-weight: 500; }
+  .pri.ciara::before { content: ""; position: absolute; right: calc(100% + 8px); top: 12px; width: 30px; border-top: 2px solid currentColor; }
+
+  /* ---------- oznamy ---------- */
+  .oznam { padding-block: 14px; font-size: 17px; background: light-dark(#ffe08a, #5a4406); color: light-dark(#2d2200, #fff3cf); }
+  .oznam.zle { background: light-dark(#bf3418, #7a2413); color: #fff; }
+
+  /* ---------- grafy ---------- */
+  .ranges { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+  .ranges button { background: none; border: 0; color: var(--muted); padding: 8px 12px; border-radius: 6px; }
+  .ranges button:hover { color: var(--text); }
+  #obdobia button.on { background: var(--plocha); color: var(--text); }
+  #veliciny button.on { color: light-dark(#fff, #10202f); background: var(--f); }
+  .nad { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; margin-bottom: 18px; }
+  .chartbox { position: relative; height: clamp(280px, 52vh, 520px); }
+  .dvoj { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px clamp(32px, 6vw, 88px); }
+
+  /* ---------- zoznamy ---------- */
+  .analyza { list-style: none; padding: 0; margin: 16px 0; }
+  .analyza li { display: flex; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .analyza .ik { flex: none; width: 26px; color: var(--g-kg); }
+  .analyza .ik svg { display: block; width: 26px; height: 26px; }
+  .analyza li.pozor .ik { color: var(--bad); }
+  .analyza li.pozor { font-weight: 600; }
+  .dennik .ik { width: 48px; font-weight: 600; }
+  summary { cursor: pointer; padding: 10px 0; font-weight: 600; }
+
+  /* ---------- ťahák ---------- */
+  .tahak { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 36px 40px; margin-top: 32px; }
+  .tahak svg { display: block; width: 100%; height: 92px; background: var(--plocha); border-radius: 6px; margin-bottom: 14px; }
+  .tahak path { fill: none; stroke: var(--g-kg); stroke-width: 3; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+  .tahak .pozor path { stroke: var(--bad); }
+  .tahak p { margin: 6px 0 0; }
+  .tahak b { font-weight: 600; }
+
+  /* ---------- nastavenia ---------- */
+  .cast { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 16px clamp(24px, 5vw, 72px); padding: 36px 0; border-top: 1px solid var(--line); }
+  .cast .help { margin-top: 10px; }
+  .stavS { background: var(--plocha); border-radius: 6px; padding: 14px 18px; margin: 18px 0 32px; }
+  .kod { font-family: ui-monospace, Consolas, monospace; background: var(--plocha); padding: 14px; border-radius: 6px; overflow-wrap: anywhere; margin: 0 0 12px; }
+
+  /* ---------- prihlásenie ---------- */
+  #prihlasenie { max-width: 460px; background: var(--bg); padding: 28px; border-radius: 8px; margin: 16px 0 90px; }
+  .kroky { padding: 0; margin: 28px 0 0; list-style: none; counter-reset: k; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 28px 48px; }
+  .kroky li { counter-increment: k; position: relative; padding-left: 46px; }
+  .kroky li::before { content: counter(k); position: absolute; left: 0; top: -4px; font: 700 32px/1.1 "Familjen Grotesk", sans-serif; color: var(--g-kg); }
+  .uloz { position: sticky; bottom: 0; background: var(--bg); border-top: 1px solid var(--line); padding: 14px 0; margin-bottom: 24px; }
+  .foot { text-align: center; color: var(--muted); font-size: 15px; padding: 24px; }
+
+  @media (max-width: 820px) {
+    .uvod, .dvoj, .cast { grid-template-columns: minmax(0, 1fr); }
+    .hodnoty { padding: 0 0 8px; }
+    .stojan { justify-self: center; max-width: 460px; }
+    .hore nav { order: 9; width: 100%; } .hore nav button { flex: 1; padding-inline: 4px; }
+    .hore { gap: 4px; } .krajina { height: 30%; } nav .pc { display: none; } #obdobia button { padding-inline: 9px; }
+    .stojan > svg { width: 66%; } .pri { left: 72%; font-size: 16px; } .pri.ciara::before { width: 16px; right: calc(100% + 5px); }
+    #prihlasenie { margin-bottom: 24px; padding: 20px; }
   }
-  @media (min-width: 1050px) { .stats { grid-template-columns: repeat(7, 1fr); } .stat { padding-left: 12px; padding-right: 8px; } }
-  /* mobil na šírku: všetko natesno, graf cez skoro celú obrazovku */
-  @media (orientation: landscape) and (max-height: 500px) {
-    main { padding: 8px 16px; }
-    header { margin-bottom: 8px; }
-    h1 { font-size: 1.1rem; }
-    header button { padding: 4px 10px; font-size: .85rem; }
-    .stats { grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 8px; }
-    .stat { padding: 6px 10px; }
-    .stat .v { font-size: 1.15rem; margin-top: 0; }
-    .card { padding: 8px 12px; margin-bottom: 8px; }
-    .ranges { margin-bottom: 4px; }
-    .ranges button { padding: 3px 10px; font-size: .8rem; }
-    .chartbox { height: calc(100vh - 150px); min-height: 160px; }
-    .foot { margin-top: 0; }
-  }
-  .err { color: var(--bad); margin-top: 10px; }
-  .hidden { display: none; }
-  .foot { text-align: center; font-size: .8rem; color: var(--muted); margin-top: 8px; }
-  .analyza { list-style: none; padding: 0; margin: 0; }
-  .analyza li { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); line-height: 1.4; }
-  .analyza li:first-child { border-top: 0; }
-  .analyza .ik { font-size: 1.3rem; flex: 0 0 auto; }
-  .analyza li.pozor { color: var(--bad); }
-  .kod { font-family: ui-monospace, Consolas, monospace; background: var(--accent-soft); padding: 12px; border-radius: 10px; word-break: break-all; margin: 8px 0; }
-  details.card summary { cursor: pointer; font-weight: 600; }
-  details.card[open] summary { margin-bottom: 8px; }
-  .tahak h4 { margin: 14px 0 4px; }
-  .tahak p { margin: 0; line-height: 1.45; }
-  .zas { display: flex; align-items: center; gap: 10px; color: var(--text); }
-  .zas input { width: 22px; height: 22px; }
-  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  hr { border: 0; border-top: 1px solid var(--line); margin: 16px 0; }
+  /* mobil na šírku: nízka krajina, aby bolo vidno graf */
+  @media (orientation: landscape) and (max-height: 500px) { .stojan { max-width: 330px; } .chartbox { height: calc(100vh - 90px); } #sTeraz { font-size: 72px; } }
 </style>
 </head>
 <body>
-<main>
-  <header>
-    <h1>🐝 Úľová <span>váha</span></h1>
-    <div style="display:flex;align-items:center;gap:12px">
-      <button id="vzhlad" class="ghost" title="Svetlý alebo tmavý vzhľad" aria-label="Prepnúť svetlý alebo tmavý vzhľad" style="padding:8px 10px">🌙</button>
-      <button id="zvoncek" class="ghost hidden" title="Upozornenia" style="padding:8px 10px">🔕</button>
-      <button id="odhlasit" class="ghost hidden">Odhlásiť</button>
+<div class="scena" id="scena">
+  <svg class="krajina" viewBox="0 0 1440 330" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <path fill="var(--kopec1)" d="M0 150C160 60 330 70 520 130S860 30 1060 70 1330 120 1440 80V330H0z"/>
+    <path stroke="light-dark(#6b5a4a, #1a2630)" stroke-width="6" d="M556 120v80M612 100v90M1372 70v90M1424 90v80"/>
+    <g fill="var(--koruna)"><ellipse cx="556" cy="112" rx="25" ry="44"/><ellipse cx="612" cy="86" rx="31" ry="58"/><ellipse cx="1372" cy="56" rx="31" ry="58"/><ellipse cx="1424" cy="84" rx="25" ry="44"/></g>
+    <path fill="#0b1c2b" opacity=".13" d="M556 68a25 44 0 0 1 0 88zM612 28a31 58 0 0 1 0 116zM1372-2a31 58 0 0 1 0 116zM1424 40a25 44 0 0 1 0 88z"/>
+    <path fill="var(--kopec2)" d="M0 190C220 130 420 210 660 180S1120 110 1440 180V330H0z"/>
+    <path fill="var(--trava)" d="M0 262C300 214 560 236 820 244S1240 226 1440 250V330H0z"/>
+  </svg>
+  <header class="hore">
+    <h1>Úľová váha</h1>
+    <nav id="karty" class="hidden" aria-label="Časti stránky">
+      <button data-karta="prehlad" class="on">Prehľad</button><button data-karta="tahak">Ťahák</button><button data-karta="nastavenia">Nastavenia<span class="pc"> váhy</span></button>
+    </nav>
+    <div class="rad" style="gap:0">
+      <button id="vzhlad" class="ikona" title="Svetlý alebo tmavý vzhľad" aria-label="Prepnúť svetlý alebo tmavý vzhľad"></button>
+      <button id="zvoncek" class="ikona hidden" title="Upozornenia" aria-label="Upozornenia"></button>
+      <button id="odhlasit" class="hidden">Odhlásiť</button>
     </div>
   </header>
+  <div class="uvod" id="uvod">
+    <!-- PRIHLÁSENIE -->
+    <section id="prihlasenie" class="hidden">
+      <h2>Prihlásenie</h2>
+      <p class="help" style="margin-top:10px">Údaje nájdeš vo svojom kanáli na thingspeak.mathworks.com. Stránka si ich zapamätá v tomto zariadení, zadávaš ich len raz.</p>
+      <label for="kanal">Číslo kanála (Channel ID, je hore pod názvom kanála)</label>
+      <input id="kanal" inputmode="numeric" placeholder="napr. 2712345">
+      <label for="zapis">Write API Key</label>
+      <input id="zapis" placeholder="16 znakov">
+      <label for="kluc">Read API Key</label>
+      <input id="kluc" placeholder="16 znakov">
+      <div style="margin-top:20px"><button id="prihlasit">Prihlásiť</button></div>
+      <div id="chyba" class="err"></div>
+    </section>
+    <div class="hodnoty dnu">
+      <div class="k">Celý úľ teraz váži</div>
+      <div class="cislo" id="sTeraz">–</div>
+      <p id="sDen"></p>
+      <div class="med"><div class="k">Z toho med a včely</div><div class="cislo" id="sMed">–</div></div>
+      <div id="posledne"></div>
+    </div>
+    <div class="stojan">
+      <svg id="ul" viewBox="0 0 380 420" role="img" aria-label="Úľ na váhe"></svg>
+      <div class="pri dnu" style="top:14%">Vonku <b id="sVonku">–</b></div>
+      <div class="pri ciara dnu" style="top:50%">V úli <b id="sTeplota">–</b> <span id="sVlhkost"></span></div>
+      <div class="pri ciara dnu" style="top:80%">Batéria váhy <b id="sBateria">–</b></div>
+    </div>
+  </div>
+</div>
 
-  <!-- PRIHLÁSENIE -->
-  <section id="prihlasenie" class="card hidden">
-    <h2 style="margin-top:0">Prihlásenie</h2>
-    <p class="help">Údaje nájdeš vo svojom kanáli na thingspeak.mathworks.com. Stránka si ich zapamätá v tomto zariadení, zadávaš ich len raz.</p>
-    <label for="kanal">Číslo kanála (Channel ID – je hore pod názvom kanála)</label>
-    <input id="kanal" inputmode="numeric" placeholder="napr. 2712345">
-    <label for="zapis">Write API Key</label>
-    <input id="zapis" placeholder="16 znakov">
-    <label for="kluc">Read API Key</label>
-    <input id="kluc" placeholder="16 znakov">
-    <div style="margin-top:16px"><button id="prihlasit">Prihlásiť</button></div>
-    <div id="chyba" class="err"></div>
+<div id="oznam" class="oznam hidden"></div>
+<div id="kontrolaTS" class="oznam zle hidden"></div>
+
+<main>
+  <!-- PREHĽAD -->
+  <div id="prehlad" class="hidden">
+    <section class="pas">
+      <div class="nad">
+        <div class="ranges" id="veliciny">
+          <button data-vel="kg" class="on" style="--f:var(--g-kg)">Hmotnosť</button>
+          <button data-vel="med" style="--f:var(--g-med)">Med a včely</button>
+          <button data-vel="tep" style="--f:var(--g-tep)">Teplota v úli</button>
+          <button data-vel="vlh" style="--f:var(--g-vlh)">Vlhkosť v úli</button>
+          <button data-vel="von" style="--f:var(--g-von)">Teplota vonku</button>
+        </div>
+        <div class="ranges" id="obdobia">
+          <button data-dni="1" class="on">24 hodín</button>
+          <button data-dni="7">7 dní</button>
+          <button data-dni="30">30 dní</button>
+          <button data-dni="90">90 dní</button>
+          <button data-dni="0">Celkom</button>
+        </div>
+      </div>
+      <div>
+        <div class="chartbox"><canvas id="graf"></canvas></div>
+        <div id="chyba2" class="err"></div>
+        <div style="margin-top:14px"><button id="stiahnut" class="ghost">Stiahnuť dáta z grafu (Excel)</button></div>
+      </div>
+    </section>
+
+    <section class="pas tien">
+      <div class="dvoj">
+        <div>
+          <h2>Čo sa deje v úli</h2>
+          <ul class="analyza" id="analyza"><li>Načítavam…</li></ul>
+          <p class="help">Automatický odhad iba z hmotnosti, nie istota. Keď niečo nesedí, pozri sa do úľa. <span id="analyzaCas"></span></p>
+        </div>
+        <div>
+          <h2>Prírastok po dňoch</h2>
+          <p class="help" style="margin-top:12px">Posledných 30 dní. Zelený stĺpec: úľ v ten deň pribral. Červený: ubudol.</p>
+          <div style="position:relative;height:280px"><canvas id="grafDni"></canvas></div>
+          <div id="dniSprava" class="help"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="pas">
+      <details id="dennik">
+        <summary>Čo hlási váha: <span id="dennikPosledne" style="font-weight:400"></span></summary>
+        <p class="help">Správy, ktoré váha posiela pri každom meraní. Najnovšie hore.</p>
+        <ul class="analyza dennik" id="dennikZoznam"></ul>
+      </details>
+    </section>
+  </div>
+
+  <!-- ŤAHÁK -->
+  <section id="tahak" class="pas hidden">
+    <h2>Čo znamenajú zmeny hmotnosti</h2>
+    <p class="help" style="margin-top:12px">Nájdi krivku, ktorá sa podobá na tvoj graf.</p>
+    <div class="tahak">
+      <div><svg viewBox="0 0 320 92" preserveAspectRatio="none" aria-hidden="true"><path d="M12 74C80 72 96 60 130 52S190 48 220 34 280 22 308 16"/></svg><h3>Cez deň pomaly priberá</h3><p><b>+0,5 až +5 kg za deň.</b> Znáška, včely nosia nektár. Čím viac, tým silnejšia znáška. Na jar a v lete je to dobrá správa.</p></div>
+      <div><svg viewBox="0 0 320 92" preserveAspectRatio="none" aria-hidden="true"><path d="M12 34C60 28 90 26 120 28S210 56 250 60 296 62 308 62"/></svg><h3>V noci trochu ubudne</h3><p><b>0,2 až 1 kg.</b> Normálne. Včely z nektáru odparujú vodu a robia z neho med.</p></div>
+      <div><svg viewBox="0 0 320 92" preserveAspectRatio="none" aria-hidden="true"><path d="M12 30C40 30 50 62 78 62S118 26 146 26 186 60 214 60 254 22 280 22L308 24"/></svg><h3>Ráno klesne, večer stúpne</h3><p>Lietavky ráno odletia na pašu a večer sa vrátia. Čím väčší rozdiel, tým silnejšie včelstvo.</p></div>
+      <div class="pozor"><svg viewBox="0 0 320 92" preserveAspectRatio="none" aria-hidden="true"><path d="M12 26 150 24 162 60 308 62"/></svg><h3>Náhly pokles o 1 až 4 kg</h3><p><b>Cez deň, od mája do júla.</b> Pravdepodobne rojenie: časť včiel s matkou odletela. Skontroluj úľ a okolie.</p></div>
+      <div class="pozor"><svg viewBox="0 0 320 92" preserveAspectRatio="none" aria-hidden="true"><path d="M12 14 170 14 176 80 308 80"/></svg><h3>Náhly veľký pokles</h3><p><b>Viac ako 4 kg.</b> Niekto z úľa niečo zobral, napríklad pri vytáčaní medu, alebo bol úľ otvorený. Ak si to nebol ty, skontroluj ho.</p></div>
+      <div><svg viewBox="0 0 320 92" preserveAspectRatio="none" aria-hidden="true"><path d="M12 72 140 70 148 28 308 26"/></svg><h3>Náhly prírastok</h3><p>Pridaný nadstavok, kŕmenie, sneh na streche alebo niečo leží na úli.</p></div>
+      <div><svg viewBox="0 0 320 92" preserveAspectRatio="none" aria-hidden="true"><path d="M12 20C80 24 110 34 160 42S260 62 308 72"/></svg><h3>V sezóne pomaly ubúda</h3><p>Nie je znáška (zlé počasie, nič nekvitne) a včely míňajú zásoby. Ak to trvá viac dní, zváž prikŕmenie.</p></div>
+      <div><svg viewBox="0 0 320 92" preserveAspectRatio="none" aria-hidden="true"><path d="M12 34 308 54"/></svg><h3>V zime ubúda po troche</h3><p><b>0,1 až 0,3 kg za deň.</b> Normálna zimná spotreba. Ak ubúda rýchlejšie alebo je zásob málo, včelstvo môže vyhladovať.</p></div>
+      <div class="pozor"><svg viewBox="0 0 320 92" preserveAspectRatio="none" aria-hidden="true"><path d="M12 46H308"/></svg><h3>Dlho sa nemení vôbec</h3><p><b>Ani o gramy.</b> Váha možno neposiela údaje, alebo je včelstvo veľmi slabé. Pozri, kedy bolo posledné meranie.</p></div>
+    </div>
   </section>
 
-  <!-- PREHĽAD -->
-  <section id="prehlad" class="hidden">
-    <div id="posledne" class="help" style="margin:-8px 0 12px;text-align:right"></div>
-    <div id="oznam" class="card hidden" style="border:2px solid var(--good)"></div>
-    <div id="kontrolaTS" class="card hidden" style="border:2px solid var(--bad)"></div>
-    <div class="stats">
-      <div class="stat"><div class="k">Hmotnosť teraz</div><div class="v" id="sTeraz">–</div></div>
-      <div class="stat"><div class="k">Med a včely</div><div class="v" id="sMed">–</div></div>
-      <div class="stat"><div class="k">Zmena za 24 h</div><div class="v" id="sDen">–</div></div>
-      <div class="stat"><div class="k">Teplota v úli</div><div class="v" id="sTeplota">–</div></div>
-      <div class="stat"><div class="k">Vlhkosť v úli</div><div class="v" id="sVlhkost">–</div></div>
-      <div class="stat"><div class="k">Teplota vonku</div><div class="v" id="sVonku">–</div></div>
-      <div class="stat"><div class="k">Batéria váhy</div><div class="v" id="sBateria">–</div></div>
-    </div>
-
-    <div class="card">
-      <div class="ranges" id="veliciny">
-        <button data-vel="kg" class="on">Hmotnosť</button>
-        <button data-vel="med">Med a včely</button>
-        <button data-vel="tep">Teplota v úli</button>
-        <button data-vel="vlh">Vlhkosť v úli</button>
-        <button data-vel="von">Teplota vonku</button>
-      </div>
-      <div class="ranges" id="obdobia">
-        <button data-dni="1" class="on">24 hodín</button>
-        <button data-dni="7">7 dní</button>
-        <button data-dni="30">30 dní</button>
-        <button data-dni="90">90 dní</button>
-        <button data-dni="0">Celkom</button>
-      </div>
-      <div class="chartbox"><canvas id="graf"></canvas></div>
-      <div id="chyba2" class="err"></div>
-      <div style="margin-top:10px;text-align:right">
-        <button id="stiahnut" class="ghost" style="font-size:.85rem;padding:6px 12px">⬇ Stiahnuť dáta z grafu (Excel)</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <h3 style="margin-top:0">📊 Prírastok po dňoch (posledných 30 dní)</h3>
-      <p class="help" style="margin-top:-6px">Zelená = úľ v ten deň pribral (znáška), červená = ubudol.</p>
-      <div style="position:relative;height:220px"><canvas id="grafDni"></canvas></div>
-      <div id="dniSprava" class="help"></div>
-    </div>
-    <div class="foot">verzia stránky 15</div>
-
-    <div class="card" style="margin-top:16px">
-      <h3 style="margin-top:0">🐝 Čo sa deje v úli</h3>
-      <p class="help" id="analyzaCas" style="margin-top:-6px"></p>
-      <ul class="analyza" id="analyza"><li>Načítavam…</li></ul>
-      <p class="help" style="margin-bottom:0">Je to automatický odhad iba z hmotnosti, nie istota. Keď niečo nesedí, pozri sa do úľa.</p>
-    </div>
-
-    <details class="card" id="dennik">
-      <summary>📟 Čo hlási váha: <span id="dennikPosledne" style="font-weight:400"></span></summary>
-      <p class="help" style="margin-top:0">Toto váha posiela pri každom meraní, to isté, čo predtým písala len do Arduina. Najnovšie hore.</p>
-      <ul class="analyza" id="dennikZoznam"></ul>
-    </details>
-
-    <details class="card">
-      <summary>📖 Ťahák: čo znamenajú zmeny hmotnosti</summary>
-      <div class="tahak">
-        <h4>📈 Úľ pomaly priberá cez deň (+0,5 až +5 kg za deň)</h4>
-        <p>Znáška. Včely nosia nektár. Čím viac, tým silnejšia znáška. Na jar a v lete je to dobrá správa.</p>
-        <h4>🌙 V noci trochu ubudne (0,2 až 1 kg)</h4>
-        <p>Normálne. Včely z nektáru odparujú vodu a robia z neho med.</p>
-        <h4>🌅 Ráno trochu klesne, večer stúpne</h4>
-        <p>Lietavky ráno odletia na pašu a večer sa vrátia. Čím väčší rozdiel, tým silnejšie včelstvo.</p>
-        <h4>⚠️ Náhly pokles o 1 až 4 kg cez deň (máj až júl)</h4>
-        <p>Pravdepodobne rojenie: časť včiel s matkou odletela. Skontroluj úľ a okolie.</p>
-        <h4>✋ Náhly veľký pokles (viac ako 4 kg)</h4>
-        <p>Niekto z úľa niečo zobral, napríklad pri vytáčaní medu, alebo bol úľ otvorený. Ak si to nebol ty, skontroluj úľ.</p>
-        <h4>➕ Náhly prírastok</h4>
-        <p>Pridaný nadstavok, kŕmenie, sneh na streche alebo niečo leží na úli.</p>
-        <h4>📉 Úľ pomaly ubúda v sezóne</h4>
-        <p>Nie je znáška (zlé počasie, nič nekvitne) a včely míňajú zásoby. Ak to trvá viac dní, zváž prikŕmenie.</p>
-        <h4>❄️ Zima: úbytok 0,1 až 0,3 kg za deň</h4>
-        <p>Normálna zimná spotreba. Ak ubúda rýchlejšie alebo zásob je málo, včelstvo môže vyhladovať.</p>
-        <h4>➖ Váha sa dlho nemení vôbec (ani o gramy)</h4>
-        <p>Váha možno neposiela údaje, alebo je včelstvo veľmi slabé. Pozri, kedy bolo posledné meranie.</p>
-      </div>
-    </details>
-
-    <details class="card" id="nastavenia">
-      <summary>⚙️ Nastavenia váhy <span id="syncZnak" style="font-weight:400"></span></summary>
-      <div class="kod" id="syncStav" style="font-family:inherit">Načítavam nastavenia…</div>
-      <p class="help">Tie isté nastavenia sú na displeji váhy, v mobile aj tu. Čo zmeníš na jednom mieste, prenesie sa na ostatné. Keď sa zmení to isté na dvoch miestach, platí novšia zmena.</p>
-
-      <h4 style="margin-bottom:4px">Ovládanie váhy</h4>
-      <p class="help" style="margin-top:0">Váha urobí, čo tu stlačíš, pri svojom najbližšom meraní (najneskôr o <b class="intervalText">?</b> min).</p>
+  <!-- NASTAVENIA -->
+  <section id="nastavenia" class="pas hidden">
+    <h2>Nastavenia váhy <span id="syncZnak"></span></h2>
+    <div class="stavS" id="syncStav">Načítavam nastavenia…</div>
+    <div>
+    <div class="cast"><div><h3>Ovládanie</h3><p class="help">Váha urobí, čo tu stlačíš, pri svojom najbližšom meraní (najneskôr o <b class="intervalText">?</b> min).</p></div><div>
+      <div class="rad"><button id="btnNuluj" class="ghost">Vynulovať váhu</button><button id="btnNastavenie" class="ghost">Otvoriť nastavenie Wi-Fi</button></div>
+      <div id="ovladanieSprava" style="margin-top:10px"></div>
+      <details><summary>Kedy vynulovať</summary><p>Vynulovať povie váhe: „to, čo je na tebe teraz, je 0 kg“. Robí sa raz, pri inštalácii, <b>skôr ako na váhu položíš úľ</b>. Na váhe môže zostať len to, čo tam bude stále, napríklad doska, na ktorej bude úľ stáť. Potom stlač tlačidlo a počkaj na ďalšie meranie, váha by mala ukázať približne 0 kg. Až potom polož úľ.</p></details>
+      <details><summary>Ako funguje nastavenie Wi-Fi</summary><p>Váha na 5 minút zapne svoju Wi-Fi „Ulova-vaha-…“ (heslo <b>ulovavaha</b>, ak si si ho nezmenil). Pripoj sa na ňu mobilom a môžeš zmeniť nastavenia aj Wi-Fi, napríklad keď ideš váhu presunúť inam.</p>
+      <p>Vlastný názov a heslo tejto Wi-Fi si nastavíš na displeji (Nastavenia → Nastaviť cez mobil → Zmeniť názov) alebo v mobile. Na túto stránku sa heslo zámerne neposiela, aby nebolo na internete.</p>
+      <p><b>Už si vymenil router alebo váhu presunul a nemeria?</b> Tlačidlo funguje cez internet, takže sa k váhe bez Wi-Fi nedostane. Vtedy podrž tlačidlo na váhe 3 sekundy a nastav ju cez mobil, alebo na displeji otvor Nastavenia → Wi-Fi.</p></details>
+    </div></div>
+    <div class="cast"><div><h3>Upozornenia</h3><p class="help" id="upozorneniaStav">Stránka ti pípne a pošle oznámenie, keď váha zapne Wi-Fi, keď sa vynuluje, alebo keď to vyzerá na roj. Musí však zostať otvorená, hoci aj v inom okne.</p></div><div>
+      <button id="zapniUpozornenia" class="ghost">Zapnúť upozornenia</button>
+    </div></div>
+    <div>
+    <div class="cast"><div><h3>Meranie, čas a displej</h3><p class="help">Odporúčané je merať každých 15 minút. Kratší čas len na skúšanie, rýchlejšie míňa batériu.</p><p class="help">Tie isté nastavenia sú na displeji váhy aj v mobile. Čo zmeníš na jednom mieste, prenesie sa na ostatné. Pri dvoch zmenách platí novšia.</p></div><div>
       <div class="row2">
-        <button id="btnNuluj" class="ghost">Vynulovať váhu</button>
-        <button id="btnNastavenie" class="ghost">Otvoriť nastavenie Wi-Fi</button>
+        <div><label for="n_i">Merať každých (minút)</label><input id="n_i" type="number" min="1" max="240" inputmode="numeric"></div>
+        <div><label for="n_d">Displej zhasne po (sekúnd)</label><input id="n_d" type="number" min="10" max="600" inputmode="numeric"></div>
       </div>
-      <div style="margin-top:10px"><button id="zapniUpozornenia" class="ghost" style="width:100%">🔔 Zapnúť upozornenia (zvuk + oznámenie)</button></div>
-      <p class="help" id="upozorneniaStav">Keď ich zapneš, stránka ti pípne a pošle oznámenie, keď váha zapne Wi-Fi, keď sa vynuluje, alebo keď to vyzerá na roj. Funguje, aj keď si v inom okne (napr. YouTube), len táto stránka musí zostať otvorená.</p>
-      <p class="help"><b>Vynulovať</b> povie váhe: „to, čo je na tebe teraz, je 0 kg“. Robí sa raz, pri inštalácii, <b>skôr ako na váhu položíš úľ</b>. Na váhe môže zostať len to, čo tam bude stále, napríklad doska alebo podložka, na ktorej bude úľ stáť. Potom stlač tlačidlo a počkaj na ďalšie meranie, váha by mala ukázať približne 0 kg. Až potom polož úľ.<br>
-      <b>Otvoriť nastavenie Wi-Fi:</b> váha na 5 minút zapne svoju Wi-Fi „Ulova-vaha-…“ (heslo <b>ulovavaha</b>, ak si si ho nezmenil). Pripoj sa na ňu mobilom a môžeš zmeniť nastavenia.<br>
-      <b>Vlastný názov a heslo tejto Wi-Fi</b> si nastavíš na displeji (Nastavenia → Nastaviť cez mobil → Zmeniť názov) alebo v mobile. Na túto stránku sa heslo zámerne neposiela, aby nebolo na internete.<br>
-      V tom nastavení môžeš zmeniť aj Wi-Fi, napríklad keď ideš váhu presunúť inam.<br>
-      <b>Už si vymenil router alebo váhu presunul a nemeria?</b> Tlačidlo funguje cez internet, takže sa k váhe bez Wi-Fi nedostane. Vtedy podrž tlačidlo na váhe 3 sekundy a nastav ju cez mobil, alebo na displeji otvor Nastavenia → Wi-Fi.</p>
-      <div id="ovladanieSprava" class="help"></div>
-
-      <hr>
-      <h4 style="margin-bottom:4px">Meranie, čas a displej</h4>
-      <div class="row2">
-        <div><label for="n_i">Merať každých (minút, 1 až 240)</label><input id="n_i" type="number" min="1" max="240" inputmode="numeric"></div>
-        <div><label for="n_d">Displej zhasne po (sekúnd, 10 až 600)</label><input id="n_d" type="number" min="10" max="600" inputmode="numeric"></div>
-      </div>
-      <p class="help">Odporúčané je 15 minút. Kratší čas len na skúšanie, rýchlejšie míňa batériu.</p>
+      <div style="margin-top:14px">
       <label class="zas"><input type="checkbox" id="n_q"> Otočiť obraz na displeji hore nohami</label>
       <label class="zas"><input type="checkbox" id="n_n"> Čas brať z internetu (inak ručne na displeji)</label>
       <label class="zas"><input type="checkbox" id="n_r"> Hodiny DS3231 sú zapojené</label>
       <label class="zas"><input type="checkbox" id="n_t"> Snímač teploty a vlhkosti v úli (SHT40)</label>
       <label class="zas"><input type="checkbox" id="n_o"> Snímač teploty vonku (DS18B20)</label>
-
-      <h4 style="margin-bottom:4px">🏠 Môj úľ (hmotnosti v kg)</h4>
-      <p class="help" style="margin-top:0">Z týchto čísel sa počíta, koľko váži prázdny úľ, a teda koľko je v ňom medu a včiel. Keď nevieš presné hmotnosti, vyber typ úľa a doplní sa odhad. Najpresnejšie je odvážiť diely priamo na váhe, cez displej alebo mobil.</p>
+      </div>
+    </div></div>
+    <div class="cast"><div><h3>Môj úľ</h3><p class="help">Hmotnosti v kg. Počíta sa z nich, koľko váži prázdny úľ, a teda koľko je v ňom medu a včiel.</p><p class="help">Keď nevieš presné čísla, vyber typ úľa a doplní sa odhad. Najpresnejšie je odvážiť diely priamo na váhe, cez displej alebo mobil.</p></div><div>
       <label for="n_u">Typ úľa</label>
       <select id="n_u">
         <option value="0">– vyber –</option><option value="1">Langstroth</option><option value="2">Dadant</option>
         <option value="3">Optimal (39 × 24)</option><option value="4">B-úľ (39 × 24)</option><option value="5">Zander</option><option value="6">Iný / nenašiel som svoj</option>
       </select>
       <div class="row2" id="ulPolia"></div>
-      <p class="help">Prázdny úľ spolu: <b id="ulSpolu">–</b></p>
-      <button id="ulozNast">Uložiť nastavenia</button>
-      <div id="nastSprava" class="help" style="margin-top:8px"></div>
+      <p style="margin-top:16px">Prázdny úľ spolu: <b id="ulSpolu">–</b></p>
 
-      <hr>
-      <h4 style="margin-bottom:4px">Kalibrácia</h4>
-      <p class="help" style="margin-top:0">Kalibrácia naučí váhu, koľko je 1 kilogram. Váha je už z výroby nastavená, takže ju treba len vtedy, keď ukazuje inú hmotnosť, než je skutočná. Úľ môže zostať na váhe.</p>
-      <p class="help"><b>Ako to funguje:</b> váha meria sama každých <b class="intervalText">?</b> min a výsledok pošle sem na stránku. Ty na váhu položíš niečo, čoho hmotnosť presne poznáš. Stránka porovná, o koľko váha ukázala viac, so skutočnou hmotnosťou, a váhu podľa toho opraví.</p>
+    </div></div>
+    <div class="uloz rad"><button id="ulozNast">Uložiť nastavenia</button><div id="nastSprava"></div></div>
+    </div>
+    <div class="cast"><div><h3>Kalibrácia</h3><p class="help">Naučí váhu, koľko je 1 kilogram. Treba ju len vtedy, keď váha ukazuje inú hmotnosť, než je skutočná. Úľ môže zostať na váhe.</p><p class="help">Na váhu položíš niečo, čoho hmotnosť presne poznáš, a stránka váhu podľa toho opraví.</p></div><div>
       <div id="kal1">
-        <p class="help"><b>1.</b> Priprav si niečo s presne známou hmotnosťou, v pôvodnom balení. Napríklad 5 balíkov cukru po 1 kg (spolu 5 kg). Čím ťažšie, tým presnejšie, aspoň 2 kg. Zatiaľ to na váhu nedávaj a stlač <b>Začať</b>.</p>
+        <p><b>1.</b> Priprav si niečo s presne známou hmotnosťou, v pôvodnom balení. Napríklad 5 balíkov cukru po 1 kg (spolu 5 kg). Čím ťažšie, tým presnejšie, aspoň 2 kg. Zatiaľ to na váhu nedávaj a stlač <b>Začať</b>.</p>
         <button id="kalZacat">Začať kalibráciu</button>
       </div>
       <div id="kal2" class="hidden">
-        <p class="help"><b>2.</b> Teraz polož predmet na váhu (alebo na úľ) a nechaj ho tam. Nemusíš nič stláčať. Keď váha o chvíľu znova zmeria (najneskôr o <b class="intervalText">?</b> min), stránka to tu sama ukáže.</p>
-        <p class="kod" id="kalStav" style="font-family:inherit">Čakám na nové meranie…</p>
+        <p><b>2.</b> Teraz polož predmet na váhu (alebo na úľ) a nechaj ho tam. Nemusíš nič stláčať. Keď váha o chvíľu znova zmeria (najneskôr o <b class="intervalText">?</b> min), stránka to tu sama ukáže.</p>
+        <p class="kod" id="kalStav">Čakám na nové meranie…</p>
         <div id="kal3" class="hidden">
-          <p class="help"><b>3.</b> Napíš, koľko ten predmet naozaj váži (napr. 5), a stlač <b>Kalibrovať</b>.</p>
+          <p><b>3.</b> Napíš, koľko ten predmet naozaj váži (napr. 5), a stlač <b>Kalibrovať</b>.</p>
           <div class="row2">
             <input id="kalSkutocna" type="number" step="0.01" inputmode="decimal" placeholder="kg, napr. 5">
             <button id="kalibruj">Kalibrovať</button>
@@ -269,33 +330,35 @@ try { const t = localStorage.getItem('ulovaVahaVzhlad'); if (t === 'svetly' || t
         <button id="kalZrusit" class="ghost" style="margin-top:10px">Zrušiť</button>
       </div>
       <div id="kalSprava" class="help" style="margin-top:8px"></div>
-      <label for="n_k">Kalibračné číslo (ručne)</label>
-      <div class="row2"><input id="n_k" type="number" step="0.1"><button id="ulozKal" class="ghost">Uložiť číslo</button></div>
-
-      <hr>
-      <h4 style="margin-bottom:4px">Kód váhy</h4>
-      <p class="help" style="margin-top:0">Potrebuješ ho len raz, pri prvom nastavení váhy. Hovorí váhe, kam má posielať merania (do tvojho ThingSpeaku), aby si nemusel prepisovať 3 dlhé kľúče. Skopíruj ho skôr, než sa mobilom pripojíš na Wi-Fi váhy.</p>
+      <details><summary>Zadať kalibračné číslo ručne</summary>
+      <label for="n_k">Kalibračné číslo</label>
+      <div class="row2"><input id="n_k" type="number" step="0.1"><button id="ulozKal" class="ghost">Uložiť číslo</button></div></details>
+    </div></div>
+    <div class="cast"><div><h3>Kód váhy</h3><p class="help">Potrebuješ ho len raz, pri prvom nastavení váhy. Hovorí jej, kam má posielať merania. Skopíruj ho skôr, než sa mobilom pripojíš na Wi-Fi váhy.</p></div><div>
       <div class="kod" id="kodVahy">–</div>
       <button id="kopirujKod" class="ghost">Kopírovať kód</button>
-      <span id="kodSprava" class="help" style="margin-left:8px"></span>
-    </details>
+      <span id="kodSprava" style="margin-left:8px"></span>
+    </div></div>
+    </div>
   </section>
 
-  <details class="card" id="navod">
-    <summary>🚀 Návod: prvé spustenie novej váhy</summary>
-    <ol class="help" style="padding-left:18px;line-height:1.6">
+  <!-- NÁVOD: len pred prihlásením -->
+  <section id="navod" class="pas hidden">
+    <h2>Prvé spustenie novej váhy</h2>
+    <ol class="kroky">
       <li><b>Účet ThingSpeak (zadarmo):</b> na thingspeak.mathworks.com si založ účet. Tam sa ukladajú merania.</li>
       <li><b>Kanál:</b> klikni <b>Channels → New Channel</b>. Názov napr. „Úľová váha“. Zaškrtni a pomenuj tieto polia:<br>
         Field 1 = Hmotnost, Field 2 = Teplota v uli, Field 3 = Vlhkost v uli, Field 4 = Teplota vonku, Field 5 = Nastavenia, Field 6 = Prikaz, Field 7 = Bateria, Field 8 = Med a vcely.<br>
         Potom dole <b>Save Channel</b>.</li>
       <li><b>Prihlásenie sem:</b> Channel ID je hore pod názvom kanála. Write a Read API Key sú na karte <b>API Keys</b>. Zadaj ich hore do prihlásenia.</li>
-      <li><b>Kód váhy:</b> po prihlásení otvor <b>⚙️ Nastavenia váhy</b> a daj <b>Kopírovať kód</b>.</li>
+      <li><b>Kód váhy:</b> po prihlásení otvor <b>Nastavenia váhy</b> a daj <b>Kopírovať kód</b>.</li>
       <li><b>Zapnutie váhy:</b> zapni vypínač batérie. Displej sa rozsvieti a opýta sa, ako chceš váhu nastaviť. Modré svetielko bliká, kým nie je nastavená Wi-Fi.</li>
       <li><b>Pripojenie:</b> vyber <b>Nastaviť cez mobil</b>, v mobile sa pripoj na Wi-Fi <b>Ulova-vaha-…</b> (heslo <b>ulovavaha</b>). Otvorí sa stránka váhy (ak nie, vypni na mobile mobilné dáta a napíš do prehliadača 192.168.4.1). Vyber svoju Wi-Fi, napíš heslo a vlož kód váhy. Wi-Fi sa dá vybrať aj priamo na displeji.</li>
       <li><b>Vynulovanie:</b> kým je váha prázdna, na displeji otvor <b>Nastavenia → Kalibrácia váhy → Vynulovať</b>. Až potom na ňu polož úľ.</li>
     </ol>
-  </details>
+  </section>
 </main>
+<div class="foot">verzia stránky 16</div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
@@ -405,13 +468,13 @@ const jeSync = () => !!(N && nastVahy && nastVahy.n.v >= N.v);
 function ukazSync() {
   if (!N) {
     $('syncZnak').textContent = '';
-    $('syncStav').innerHTML = '⏳ Váha ešte neposlala svoje nastavenia. Objavia sa tu po jej prvom spojení, dovtedy sa tu nedá nič meniť.';
+    $('syncStav').innerHTML = 'Váha ešte neposlala svoje nastavenia. Objavia sa tu po jej prvom spojení, dovtedy sa tu nedá nič meniť.';
   } else if (jeSync()) {
     $('syncZnak').textContent = '✓';
-    $('syncStav').innerHTML = `✓ <b>S: zhodné s váhou.</b> Naposledy overené ${denCas(nastVahy.t)}.`;
+    $('syncStav').innerHTML = `<b>Synchronizované s váhou.</b> Naposledy overené ${denCas(nastVahy.t)}.`;
   } else {
-    $('syncZnak').textContent = '⏳';
-    $('syncStav').innerHTML = `⏳ <b>U: zmena čaká na váhu.</b> Prevezme si ju pri najbližšom spojení, ${dalsieMeranieText()}.`;
+    $('syncZnak').textContent = '';
+    $('syncStav').innerHTML = `<b>Zmena ešte nie je vo váhe.</b> Prevezme si ju pri najbližšom spojení, ${dalsieMeranieText()}.`;
   }
   $('ulozNast').disabled = $('ulozKal').disabled = !N;
 }
@@ -447,67 +510,101 @@ function percentBaterie(v) {
   for (let i = 1; i < t.length; i++) if (v < t[i][0]) return Math.floor(t[i - 1][1] + (v - t[i - 1][0]) / (t[i][0] - t[i - 1][0]) * (t[i][1] - t[i - 1][1]));
   return 100;
 }
+const sk = (x, m) => x.toFixed(m).replace('.', ',');
 function ukazStatistiky(data) {
-  const p = posledna(data, 'kg');
-  $('sTeraz').innerHTML = p ? `${p.kg.toFixed(2)} <small>kg</small>` : '–';
+  const p = posledna(data, 'kg'), nic = t => `<small class="nic">${t}</small>`;
+  $('sTeraz').innerHTML = p ? `${sk(p.kg, 2)} <small>kg</small>` : nic('zatiaľ bez merania');
   if (p) {
     const ciel = p.t.getTime() - 24 * 3600 * 1000;
     let pred = null;
     for (const z of data) if (z.kg != null && z.t.getTime() <= ciel) pred = z;
-    if (pred) {
-      const r = p.kg - pred.kg;
-      $('sDen').innerHTML = `<span class="${r >= 0 ? 'up' : 'down'}">${r >= 0 ? '+' : ''}${r.toFixed(2)}</span> <small>kg</small>`;
-    } else $('sDen').innerHTML = '<small>málo údajov</small>';
-    $('posledne').innerHTML = 'Posledný údaj z váhy <b>' + denCas(p.t) + '</b> · ďalší asi <b id="odpocet">…</b>';
+    $('sDen').textContent = pred ? kg2(p.kg - pred.kg) + ' za posledných 24 hodín' : 'Zmenu za deň ukážem po 24 hodinách.';
+    $('posledne').innerHTML = 'Odvážené <b>' + denCas(p.t) + '</b>, ďalšie meranie <b id="odpocet">…</b>';
     odpocet();
   }
   document.querySelectorAll('.intervalText').forEach(e => e.textContent = N ? N.i : '?');
   const m = posledna(data, 'med');
-  $('sMed').innerHTML = m ? `${m.med.toFixed(2)} <small>kg</small>` : N && prazdnyUl(N) <= 0 ? '<small>vyplň „Môj úľ“</small>' : '<small>čaká na váhu</small>';
-  const t = posledna(data, 'tep'), v = posledna(data, 'vlh');
-  $('sTeplota').innerHTML = t ? `${t.tep.toFixed(1)} <small>°C</small>` : '<small>zatiaľ nemeria</small>';
-  $('sVlhkost').innerHTML = v ? `${v.vlh.toFixed(0)} <small>%</small>` : '<small>zatiaľ nemeria</small>';
-  const o = posledna(data, 'von'), b = posledna(data, 'bat');
-  $('sVonku').innerHTML = o ? `${o.von.toFixed(1)} <small>°C</small>` : '<small>zatiaľ nemeria</small>';
-  $('sBateria').innerHTML = b ? `${percentBaterie(b.bat)} <small>% (${b.bat.toFixed(2).replace('.', ',')} V)</small>` : '<small>nemeria</small>';
+  $('sMed').innerHTML = m ? `${sk(m.med, 2)} <small>kg</small>` : N && prazdnyUl(N) <= 0 ? `<button class="ghost" onclick="karta('nastavenia');$('n_u').scrollIntoView({block:'center'})">Vyplniť „Môj úľ“</button>` : nic('čaká na ďalšie meranie');
+  const t = posledna(data, 'tep'), v = posledna(data, 'vlh'), o = posledna(data, 'von'), b = posledna(data, 'bat');
+  $('sTeplota').innerHTML = t ? sk(t.tep, 1) + ' °C' : nic('nemeria');
+  $('sVlhkost').textContent = v ? `vlhkosť ${v.vlh.toFixed(0)} %` : '';
+  $('sVonku').innerHTML = o ? sk(o.von, 1) + ' °C' : nic('nemeria');
+  $('sBateria').innerHTML = b ? percentBaterie(b.bat) + ' %' : nic('nemeria');
+  $('sBateria').title = b ? sk(b.bat, 2) + ' V' : '';
+  nakresliUl(N ? N.b : 2);
 }
+
+// ---------- obrázok úľa: má toľko nadstavkov, koľko je v nastaveniach ----------
+const FARBY_ULA = ['#f2b522', '#d4512f', '#2f7fb5', '#f3efe2'];
+function nakresliUl(pocet) {
+  const n = Math.min(12, Math.max(1, pocet || 1)), v = Math.min(78, 236 / n), dole = 350;
+  const vrch = dole - n * v, mesiac = new Date().getMonth() + 1;
+  let s = `<circle cx="64" cy="70" r="34" fill="light-dark(#fff6cf, #f4efdc)"/><ellipse cx="200" cy="408" rx="180" ry="11" fill="#0b1c2b" opacity=".18"/>`;
+  // váha pod úľom
+  s += '<path fill="#5d6c78" d="M44 386h34v18H44zM302 386h34v18h-34z"/><path fill="#c3ced6" d="M22 368h336v18H22z"/><path fill="#8c9aa5" d="M22 380h336v6H22z"/>';
+  // dno s letáčom
+  s += '<path fill="#8a5a34" d="M38 350h304v18H38z"/><path fill="#6c4425" d="M38 362h304v6H38z"/>';
+  for (let i = 0; i < n; i++) {
+    const y = dole - (i + 1) * v, u = Math.min(1, v / 60);
+    s += `<path fill="${FARBY_ULA[i % 4]}" d="M50 ${y}h280v${v}H50z"/><path fill="#fff" opacity=".28" d="M50 ${y}h280v4H50z"/>`
+      + `<path fill="#0b1c2b" opacity=".16" d="M290 ${y}h40v${v}h-40z"/><path fill="#0b1c2b" opacity=".3" d="M50 ${y + v - 2.5}h280v2.5H50z"/>`
+      + `<rect x="150" y="${y + v * .36}" width="80" height="${15 * u}" rx="${7 * u}" fill="#0b1c2b" opacity=".42"/>`;
+  }
+  s += '<path fill="#1a120b" d="M130 340h120v10H130z"/><path fill="#a87445" d="M112 350h156l10 9H102z"/>';
+  // strecha, v zime so snehom
+  s += `<path fill="#e4eaee" d="M34 ${vrch - 26}h312v26H34z"/><path fill="#9fb0bc" d="M34 ${vrch - 8}h312v8H34z"/><path fill="#0b1c2b" opacity=".14" d="M290 ${vrch - 26}h56v26h-56z"/>`
+    + `<path fill="var(--sneh)" d="M30 ${vrch - 24}c-4-20 24-26 52-24 30-14 70-12 104-6 40-10 88-8 118 4 26-2 48 8 46 26-10 10-22 2-30 0-14 14-28 2-40 0-30 8-60-2-90 0-20 10-44 4-60 0-20 14-34 4-50 0-16 8-46 12-50 0z"/>`;
+  // včely lietajú od marca do októbra
+  if (mesiac >= 3 && mesiac <= 10) for (const [x, y] of [[98, 318], [20, 296], [282, 326], [352, 250], [14, 214], [120, 334]])
+    s += `<g transform="translate(${x} ${y})"><ellipse cx="-2" cy="-5" rx="4" ry="5" fill="#fff" opacity=".75"/><ellipse rx="7" ry="4.5" fill="#2a1c08"/><path stroke="#f2b522" stroke-width="2.4" d="M-1.5-4v8M2.5-3.6v7.2"/></g>`;
+  $('ul').innerHTML = s + `<path fill="light-dark(transparent, #0b172570)" d="M34 ${vrch - 26}h312v26h-16v${dole - vrch}h12v18h16v18H22v-18h16v-18h12V${vrch}H34z"/>`;
+}
+nakresliUl(2);
 
 // ---------- graf ----------
 const VEL = { kg: ['Hmotnosť', 'kg', 2], med: ['Med a včely', 'kg', 2], tep: ['Teplota v úli', '°C', 1], vlh: ['Vlhkosť v úli', '%', 0], von: ['Teplota vonku', '°C', 1] };
 let vel = 'kg';
+// farba z vzhľadu stránky ako rgb(…), aby jej rozumel aj graf
+function css(n) {
+  const e = document.createElement('i'); e.style.color = `var(${n})`; document.body.append(e);
+  const f = getComputedStyle(e).color; e.remove(); return f;
+}
+if (window.Chart) { Chart.defaults.font.family = '"Source Sans 3", "Segoe UI", sans-serif'; Chart.defaults.font.size = 15; }
 function nakresli(data) {
   const [nazov, jedn, miest] = VEL[vel];
-  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-  const farba = css('--accent'), text = css('--muted'), ciary = css('--line');
+  const farba = css('--g-' + vel), text = css('--muted'), ciary = css('--line');
   const body = data.filter(z => z[vel] != null).map(z => ({ x: z.t, y: z[vel] }));
+  // os má najmenší rozsah, aby drobné výkyvy o pár gramov nevyzerali ako veľká zmena
+  const ys = body.map(z => z.y), lo = Math.min(...ys), hi = Math.max(...ys), chyba = body.length ? Math.max(0, ({ kg: 1, med: 1, vlh: 10 }[vel] || 4) - (hi - lo)) / 2 : 0;
   if (graf) graf.destroy();
   graf = new Chart($('graf'), {
     type: 'line',
     data: { datasets: [{ label: `${nazov} (${jedn})`, data: body, borderColor: farba,
-      backgroundColor: farba + '33', fill: true, pointRadius: body.length > 60 ? 0 : 3, tension: .25 }] },
+      backgroundColor: farba.replace('rgb(', 'rgba(').replace(')', ', .1)'), fill: true, borderWidth: 3, pointRadius: body.length > 60 ? 0 : 3, pointBackgroundColor: farba, tension: .25 }] },
     options: {
       maintainAspectRatio: false,
       interaction: { mode: 'nearest', intersect: false },
       plugins: { legend: { display: false },
-        tooltip: { callbacks: { label: c => c.parsed.y.toFixed(miest) + ' ' + jedn } } },
+        tooltip: { callbacks: { label: c => sk(c.parsed.y, miest) + ' ' + jedn } } },
       scales: {
         // os vždy ukazuje celé zvolené obdobie (napr. celých 7 dní)
         x: { type: 'time', min: dni ? Date.now() - dni * 86400000 : undefined, max: dni ? Date.now() : undefined,
              time: { tooltipFormat: 'd.M.yyyy HH:mm', unit: dni >= 7 ? 'day' : undefined,
                      displayFormats: { minute: 'HH:mm', hour: 'HH:mm', day: 'd.M.' } },
-             ticks: { color: text, maxTicksLimit: 7 }, grid: { color: ciary } },
-        y: { ticks: { color: text, callback: v => +v.toFixed(2) + ' ' + jedn }, grid: { color: ciary } }
+             ticks: { color: text, maxTicksLimit: 7, maxRotation: 0 }, grid: { display: false }, border: { color: ciary } },
+        y: { suggestedMin: chyba ? lo - chyba : undefined, suggestedMax: chyba ? hi + chyba : undefined, ticks: { color: text, maxTicksLimit: 6, callback: v => String(+v.toFixed(2)).replace('.', ',') + ' ' + jedn }, grid: { color: ciary }, border: { display: false } }
       }
     }
   });
 }
 
 // ---------- svetlý a tmavý vzhľad ----------
+const ikona = d => `<svg class="c" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const tmavySystem = matchMedia('(prefers-color-scheme: dark)');
 const jeTmavy = () => { const v = document.documentElement.dataset.vzhlad; return v ? v === 'tmavy' : tmavySystem.matches; };
 function pouziVzhlad() {
-  $('vzhlad').textContent = jeTmavy() ? '☀️' : '🌙';
-  document.querySelector('meta[name=theme-color]').content = jeTmavy() ? '#1b1a17' : '#d98e04';
+  $('vzhlad').innerHTML = ikona(jeTmavy() ? 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 1v2M12 21v2M1 12h2M21 12h2M4 4l1.5 1.5M18.5 18.5 20 20M4 20l1.5-1.5M18.5 5.5 20 4' : 'M20 14A8.5 8.5 0 0 1 10 4a8.5 8.5 0 1 0 10 10z');
+  document.querySelector('meta[name=theme-color]').content = jeTmavy() ? '#0b1725' : '#8cc4e6';
   if (graf) nakresli(poslednyGraf);                    // grafy majú farby z vzhľadu, treba ich prekresliť
   if (posledneDni && grafDni) nakresliDni(...posledneDni);
 }
@@ -527,7 +624,7 @@ function kontrolaThingSpeak() {
   const treba = { field1: 'Hmotnost', field2: 'Teplota v uli', field3: 'Vlhkost v uli', field4: 'Teplota vonku', field5: 'Nastavenia', field6: 'Prikaz', field7: 'Bateria', field8: 'Med a vcely' };
   const chyba = Object.entries(treba).filter(([f]) => !kanalInfo[f]);
   if (!chyba.length) { k.classList.add('hidden'); return; }
-  k.innerHTML = '⚠️ <b>V ThingSpeaku treba ešte zapnúť polia:</b> '
+  k.innerHTML = '<b>V ThingSpeaku treba ešte zapnúť polia:</b> '
     + chyba.map(([f, n]) => `Field ${f.slice(5)} (${n})`).join(', ')
     + '. Bez nich sa neuložia niektoré údaje ani nastavenia. V ThingSpeaku otvor svoj kanál → <b>Channel Settings</b> → zaškrtni ich → <b>Save Channel</b>.';
   k.classList.remove('hidden');
@@ -549,7 +646,6 @@ function nakresliDni(denne, dva) {
     const den = new Date(body[i - 1].t);
     dni.push({ den, r: body[i].kg - body[i - 1].kg });
   }
-  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   if (grafDni) grafDni.destroy();
   $('dniSprava').textContent = dni.length ? '' : 'Zobrazí sa, keď budú merania aspoň z 2 dní.';
   grafDni = new Chart($('grafDni'), {
@@ -557,15 +653,15 @@ function nakresliDni(denne, dva) {
     data: {
       labels: dni.map(d => d.den.toLocaleDateString('sk-SK', { day: 'numeric', month: 'numeric' })),
       datasets: [{ data: dni.map(d => +d.r.toFixed(2)),
-        backgroundColor: dni.map(d => d.r >= 0 ? css('--good') : css('--bad')), borderRadius: 4 }]
+        backgroundColor: dni.map(d => d.r >= 0 ? css('--good') : css('--bad')), borderRadius: 2 }]
     },
     options: {
       maintainAspectRatio: false,
       plugins: { legend: { display: false },
-        tooltip: { callbacks: { label: c => (c.parsed.y >= 0 ? '+' : '') + c.parsed.y.toFixed(2) + ' kg' } } },
+        tooltip: { callbacks: { label: c => kg2(c.parsed.y) } } },
       scales: {
         x: { ticks: { color: css('--muted'), maxTicksLimit: 10 }, grid: { display: false } },
-        y: { ticks: { color: css('--muted'), callback: v => v + ' kg' }, grid: { color: css('--line') } }
+        y: { ticks: { color: css('--muted'), maxTicksLimit: 5, callback: v => String(+v.toFixed(2)).replace('.', ',') + ' kg' }, grid: { color: css('--line') }, border: { display: false } }
       }
     }
   });
@@ -717,8 +813,8 @@ function upozorni(nadpis, text) {
 }
 function ukazStavUpozorneni() {
   const povolene = 'Notification' in window && Notification.permission === 'granted';
-  $('zvoncek').textContent = upoz.zapnute ? '🔔' : '🔕';
-  $('zapniUpozornenia').textContent = upoz.zapnute ? '🔕 Vypnúť upozornenia' : '🔔 Zapnúť upozornenia (zvuk + oznámenie)';
+  $('zvoncek').innerHTML = ikona('M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 22h4' + (upoz.zapnute ? '' : 'M3 3l18 18'));
+  $('zapniUpozornenia').textContent = upoz.zapnute ? 'Vypnúť upozornenia' : 'Zapnúť upozornenia (zvuk + oznámenie)';
   if (upoz.zapnute && !povolene && 'Notification' in window && Notification.permission === 'denied')
     $('upozorneniaStav').textContent = 'Zvuk je zapnutý, ale oznámenia má prehliadač zakázané. Povolíš ich kliknutím na zámok vľavo od adresy stránky → Oznámenia → Povoliť.';
 }
@@ -752,7 +848,7 @@ function skontrolujUdalosti(dva) {
     const roj = [...$('analyza').querySelectorAll('li.pozor')].find(li => /rojenie/.test(li.textContent));
     if (roj && citaj('ulovaVahaRoj') !== roj.textContent) {
       pis('ulovaVahaRoj', roj.textContent);
-      upozorni('⚠️ Možné rojenie', roj.textContent.replace(/^\S+\s*/, ''));
+      upozorni('⚠️ Možné rojenie', roj.textContent.trim());
     }
   }
   if (posl && (!videne || posl.t > videne)) videne = posl.t;
@@ -834,7 +930,7 @@ function rozbor(dva, tyzden) {
   $('analyzaCas').textContent = 'Počíta sa samo z nových meraní. Aktualizované o ' + cas(new Date()) + '.';
 
   if (body.length < 2) {
-    $('analyza').innerHTML = '<li><span class="ik">⏳</span><span>Zatiaľ málo meraní. Rozbor sa ukáže po pár hodinách.</span></li>';
+    $('analyza').innerHTML = '<li><span>Zatiaľ málo meraní. Rozbor sa ukáže po pár hodinách.</span></li>';
     return;
   }
   const posl = body[body.length - 1];
@@ -942,8 +1038,11 @@ function rozbor(dva, tyzden) {
     else if (tp.tep < 30) pridaj('🌡️', `Teplota ${tp.tep.toFixed(1)} °C je na plodisko nízka. Slabé včelstvo alebo bez plodu?`, true);
   }
 
+  const HORE = 'M3 18 10 12 14 15 21 6M15 6h6v6', DOLE = 'M3 6 10 12 14 9 21 18M15 18h6v-6', SKOK = 'M3 7h9v10h9', CAS = 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2', UL = 'M3 9 12 4l9 5M5 9v11h14V9M5 14h14M10 17h4';
+  const ZNAK = { '📡': 'M3 3l18 18M5 12a10 10 0 0 1 4-2.5M15 9.5a10 10 0 0 1 4 2.5M9 16a5 5 0 0 1 6 0M12 20h0', '📶': 'M2 9a15 15 0 0 1 20 0M5.5 13a10 10 0 0 1 13 0M9 16.5a5 5 0 0 1 6 0M12 20h0', '🔧': 'M3 7h6v10h6V7h6', '⚠️': SKOK, '✋': SKOK, '➕': 'M3 17h9V7h9',
+    '🍯': UL, '🏠': UL, '🌼': HORE, '❓': HORE, '📉': DOLE, '☁️': 'M3 12h18', '❄️': 'M12 2v20M3.5 7l17 10M20.5 7l-17 10', '⏳': CAS, '📅': 'M4 6h16v14H4zM4 11h16M8 3v4M16 3v4', '🌡️': 'M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0z' };
   $('analyza').innerHTML = vystup.map(v =>
-    `<li class="${v.pozor ? 'pozor' : ''}"><span class="ik">${v.ik}</span><span>${v.text}</span></li>`).join('');
+    `<li class="${v.pozor ? 'pozor' : ''}"><span class="ik">${ikona(ZNAK[v.ik] || CAS)}</span><span>${v.text}</span></li>`).join('');
 }
 
 // ---------- načítanie všetkého ----------
@@ -981,12 +1080,25 @@ async function obnov() {
   }
 }
 
+// ---------- časti stránky: Prehľad, Ťahák, Nastavenia váhy ----------
+function karta(k) {
+  const dnu = !!nacitajPrihlasenie();
+  for (const x of ['prehlad', 'tahak', 'nastavenia']) $(x).classList.toggle('hidden', !dnu || x !== k);
+  document.querySelectorAll('#karty button').forEach(b => b.classList.toggle('on', b.dataset.karta === k));
+  $('uvod').classList.toggle('hidden', dnu && k !== 'prehlad');
+  $('scena').classList.toggle('nizka', dnu && k !== 'prehlad');
+}
+document.querySelectorAll('#karty button').forEach(b => b.onclick = () => { karta(b.dataset.karta); scrollTo(0, 0); });
+
 function ukaz() {
   const p = nacitajPrihlasenie();
   $('prihlasenie').classList.toggle('hidden', !!p);
-  $('prehlad').classList.toggle('hidden', !p);
   $('odhlasit').classList.toggle('hidden', !p);
   $('zvoncek').classList.toggle('hidden', !p);
+  $('karty').classList.toggle('hidden', !p);
+  $('navod').classList.toggle('hidden', !!p);
+  document.querySelectorAll('.dnu').forEach(e => e.classList.toggle('hidden', !p));
+  karta('prehlad');
   ukazStavUpozorneni();
   if (p) {
     $('kodVahy').textContent = p.zapis ? `${p.kanal}-${p.zapis}-${p.kluc}` : 'Chýba Write API Key: odhlás sa a prihlás znova so všetkými 3 údajmi.';
@@ -1001,7 +1113,7 @@ $('prihlasit').onclick = async () => {
   try { await stiahni(p, 1, 0); ulozPrihlasenie(p); ukaz(); }
   catch (e) { $('chyba').textContent = 'Číslo kanála alebo Read API Key nesedí. Skontroluj ich v ThingSpeaku.'; }
 };
-$('odhlasit').onclick = () => { zmaz('ulovaVaha'); zmaz('ulovaVahaNast'); N = nastVahy = null; upravujem = false; if (graf) graf.destroy(); graf = null; ukaz(); };
+$('odhlasit').onclick = () => { zmaz('ulovaVaha'); zmaz('ulovaVahaNast'); N = nastVahy = null; upravujem = false; if (graf) graf.destroy(); graf = null; $('oznam').classList.add('hidden'); $('kontrolaTS').classList.add('hidden'); ukaz(); };
 document.querySelectorAll('#veliciny button').forEach(b => b.onclick = () => {
   document.querySelectorAll('#veliciny button').forEach(x => x.classList.remove('on'));
   b.classList.add('on'); vel = b.dataset.vel; nakresli(poslednyGraf);
@@ -1049,7 +1161,7 @@ $('btnNastavenie').onclick = async () => {
   s.textContent = 'Posielam…';
   try {
     await zapis({ field6: 1 });
-    s.textContent = `✓ Odoslané. Váha si to prečíta pri najbližšom meraní, ${dalsieMeranieText()}. Keď Wi-Fi zapne, hore na stránke sa ukáže zelený oznam.`;
+    s.textContent = `✓ Odoslané. Váha si to prečíta pri najbližšom meraní, ${dalsieMeranieText()}. Keď Wi-Fi zapne, hore na stránke sa ukáže oznam.`;
     await obnov(); skontrolujPole6(s);
   } catch (e) { s.textContent = chybaZapisu(e); }
 };
@@ -1058,7 +1170,7 @@ $('btnNastavenie').onclick = async () => {
 function skontrolujPole6(s) {
   const d = posledneData && posledneData.dva;
   if (d && !posledna(d, 'prikaz')) {
-    s.innerHTML = '⚠️ ThingSpeak príkaz neuložil. V ThingSpeaku otvor <b>Channel Settings</b>, zaškrtni <b>Field 6</b> (nazvi ho Prikaz), daj <b>Save Channel</b> a skús to znova.';
+    s.innerHTML = 'ThingSpeak príkaz neuložil. V ThingSpeaku otvor <b>Channel Settings</b>, zaškrtni <b>Field 6</b> (nazvi ho Prikaz), daj <b>Save Channel</b> a skús to znova.';
   }
 }
 
@@ -1094,23 +1206,23 @@ function dalsieMeranieText() {
   return d.t > Date.now() ? 'okolo ' + cas(new Date(d.t)) : 'hneď, ako bude mať Wi-Fi';
 }
 
-// zelený oznam hore + denník správ z váhy
+// oznam hore + denník správ z váhy
 function ukazOznamADennik(dva) {
   const o = $('oznam');
   const pr = posledna(dva, 'prikaz');
   const posl = dva.length ? dva[dva.length - 1] : null;
   if (posl && posl.prikaz === 3 && Date.now() - posl.t < 5 * 60000) {
     const meno = posl.stav.match(/Wi-Fi (.+) \(heslo/) || ['', 'váhy'];
-    o.innerHTML = `📶 <b>Wi-Fi váhy je teraz zapnutá.</b> V mobile sa pripoj na sieť <b>${bezHtml(meno[1])}</b>, ${/vlastne/.test(posl.stav) ? 'heslo je tvoje vlastné (nájdeš ho na displeji váhy)' : 'heslo <b>ulovavaha</b>'}. ${posl.stav.match(/do \d+:\d+/) ? 'Zapnutá ' + posl.stav.match(/do \d+:\d+/)[0] + '.' : ''}`;
+    o.innerHTML = `<b>Wi-Fi váhy je teraz zapnutá.</b> V mobile sa pripoj na sieť <b>${bezHtml(meno[1])}</b>, ${/vlastne/.test(posl.stav) ? 'heslo je tvoje vlastné (nájdeš ho na displeji váhy)' : 'heslo <b>ulovavaha</b>'}. ${posl.stav.match(/do \d+:\d+/) ? 'Zapnutá ' + posl.stav.match(/do \d+:\d+/)[0] + '.' : ''}`;
     o.classList.remove('hidden');
   } else if (pr && (pr.prikaz === 1 || pr.prikaz === 2)) {
-    o.innerHTML = `⏳ Váha ešte nevybavila tvoju požiadavku (${pr.prikaz === 1 ? 'otvoriť nastavenie Wi-Fi' : 'vynulovať'}). Urobí to pri najbližšom meraní, ${dalsieMeranieText()}.`;
+    o.innerHTML = `Váha ešte nevybavila tvoju požiadavku (${pr.prikaz === 1 ? 'otvoriť nastavenie Wi-Fi' : 'vynulovať'}). Urobí to pri najbližšom meraní, ${dalsieMeranieText()}.`;
     o.classList.remove('hidden');
   } else o.classList.add('hidden');
 
   const spravy = dva.filter(z => z.stav).slice(-15).reverse();
   $('dennikPosledne').textContent = spravy.length ? cas(spravy[0].t) + ' ' + spravy[0].stav.slice(0, 60) + (spravy[0].stav.length > 60 ? '…' : '') : 'zatiaľ nič';
-  $('dennikZoznam').innerHTML = spravy.map(z => `<li><span class="ik" style="font-size:.85rem;min-width:44px">${cas(z.t)}</span><span>${bezHtml(z.stav)}</span></li>`).join('');
+  $('dennikZoznam').innerHTML = spravy.map(z => `<li><span class="ik">${cas(z.t)}</span><span>${bezHtml(z.stav)}</span></li>`).join('');
 }
 
 // ---------- kalibrácia: zmeria rozdiel pred a po položení známeho predmetu ----------
@@ -1124,7 +1236,7 @@ function kalUkaz() {
   $('kal3').classList.toggle('hidden', !nove);
   $('kalStav').innerHTML = nove
     ? `Pred položením: <b>${k.kg.toFixed(2)} kg</b><br>S predmetom: <b>${p.kg.toFixed(2)} kg</b><br>Váha teda nameria predmet ako <b>${(p.kg - k.kg).toFixed(2)} kg</b>.`
-    : `Pred položením váha ukazovala <b>${k.kg.toFixed(2)} kg</b>. ⏳ Čakám, kým váha znova zmeria…`;
+    : `Pred položením váha ukazovala <b>${k.kg.toFixed(2)} kg</b>. Čakám, kým váha znova zmeria…`;
 }
 $('kalZacat').onclick = () => {
   const d = posledneData && posledneData.dva;
