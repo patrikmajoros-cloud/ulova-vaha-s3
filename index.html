@@ -4,11 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Úľová váha</title>
+<meta name="verzia" content="17">
 <meta name="theme-color" content="#8cc4e6">
 <script>
 // vzhľad (svetlý / tmavý) a ročné obdobie sa nastavia ešte pred vykreslením, aby stránka neblikla
 try { const t = localStorage.getItem('ulovaVahaVzhlad'); if (t === 'svetly' || t === 'tmavy') document.documentElement.dataset.vzhlad = t; } catch (e) {}
-document.documentElement.dataset.obdobie = ['zima', 'jar', 'leto', 'jesen'][Math.floor((new Date().getMonth() + 1) % 12 / 3)];
+// krajina hore sa mení sama podľa mesiaca; ako vyzerá inokedy, si pozrieš adresou s ?obdobie=leto (jar, jesen, zima)
+const OBDOBIA = ['zima', 'jar', 'leto', 'jesen'], skusObdobie = new URLSearchParams(location.search).get('obdobie');
+document.documentElement.dataset.obdobie = OBDOBIA.includes(skusObdobie) ? skusObdobie : OBDOBIA[Math.floor((new Date().getMonth() + 1) % 12 / 3)];
 </script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M3 10 16 3l13 7v3H3z' fill='%2316324a'/><path d='M6 13h20v8H6z' fill='%23f2b522'/><path d='M6 21h20v8H6z' fill='%23d4512f'/></svg>">
@@ -19,13 +22,13 @@ document.documentElement.dataset.obdobie = ['zima', 'jar', 'leto', 'jesen'][Math
   :root { color-scheme: light dark;
     --bg: light-dark(#ffffff, #0e1822); --plocha: light-dark(#eef4f8, #172534); --text: light-dark(#16283a, #eaf1f6); --muted: light-dark(#566a7b, #9db0bf);
     --line: light-dark(#d5e0e8, #2a3b4b); --hlavna: light-dark(#16324a, #f2b522); --na-hlavnej: light-dark(#ffffff, #16283a);
-    --good: light-dark(#2f7d3b, #74c97f); --bad: light-dark(#bf3418, #ff8a70);
+    --bad: light-dark(#bf3418, #ff8a70);
     --g-kg: light-dark(#1d5f94, #6cb8ec); --g-med: light-dark(#c98a00, #f2b522); --g-tep: light-dark(#c8431f, #ff8a62); --g-vlh: light-dark(#14808a, #55c5cd); --g-von: light-dark(#6a55b5, #ab9bf0);
     --kopec1: light-dark(#a9cf8f, #22443f); --kopec2: light-dark(#7fb765, #1b3834); --trava: light-dark(#5f9f48, #14302b);
     --nebo1: light-dark(#8cc4e6, #0b1725); --nebo2: light-dark(#e3f3f7, #27476a); --koruna: light-dark(#4f8a45, #12302c); --sneh: transparent; }
   :root[data-obdobie="jar"] { --koruna: light-dark(#f3bfd0, #6b4a60); }
   :root[data-obdobie="jesen"] { --kopec1: light-dark(#e3c07a, #4a3f2c); --kopec2: light-dark(#cf9a4c, #3c3122); --trava: light-dark(#a8823f, #2d2619); --koruna: light-dark(#cf6a2c, #5a3420); }
-  :root[data-obdobie="zima"] { --kopec1: light-dark(#d3e4ee, #2c4a66); --kopec2: light-dark(#e6f0f5, #365776); --trava: light-dark(#f8fbfc, #40637f); --koruna: light-dark(#6d93a6, #1d3850); --sneh: light-dark(#ffffff, #c6d9e6); }
+  :root[data-obdobie="zima"] { --nebo1: light-dark(#5aa0d0, #0b1725); --nebo2: light-dark(#c9e2ef, #27476a); --kopec1: light-dark(#93b9d0, #2c4a66); --kopec2: light-dark(#b4d0e0, #365776); --trava: light-dark(#d3e4ee, #40637f); --koruna: light-dark(#3f6b68, #1d3850); --sneh: light-dark(#ffffff, #c6d9e6); }
   :root[data-vzhlad="svetly"] { color-scheme: light; }
   :root[data-vzhlad="tmavy"] { color-scheme: dark; }
 
@@ -42,7 +45,6 @@ document.documentElement.dataset.obdobie = ['zima', 'jar', 'leto', 'jesen'][Math
   .tien { background: var(--plocha); }
   .help { color: var(--muted); font-size: 16px; }
   .err { color: var(--bad); }
-  .up { color: var(--good); } .down { color: var(--bad); }
 
   button { font: 600 16px/1.2 "Source Sans 3", "Segoe UI", sans-serif; min-height: 44px; padding: 10px 20px; border-radius: 6px; border: 2px solid var(--hlavna); background: var(--hlavna); color: var(--na-hlavnej); cursor: pointer; }
   button.ghost { background: transparent; color: var(--text); border-color: var(--line); }
@@ -100,7 +102,8 @@ document.documentElement.dataset.obdobie = ['zima', 'jar', 'leto', 'jesen'][Math
   #veliciny button.on { color: light-dark(#fff, #10202f); background: var(--f); }
   .nad { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; margin-bottom: 18px; }
   .chartbox { position: relative; height: clamp(280px, 52vh, 520px); }
-  .dvoj { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px clamp(32px, 6vw, 88px); }
+  .deje { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 8px clamp(24px, 5vw, 72px); }
+  .deje .analyza { margin: 0; } .deje .analyza li:first-child { border-top: 0; padding-top: 4px; }
 
   /* ---------- zoznamy ---------- */
   .analyza { list-style: none; padding: 0; margin: 16px 0; }
@@ -109,20 +112,40 @@ document.documentElement.dataset.obdobie = ['zima', 'jar', 'leto', 'jesen'][Math
   .analyza .ik svg { display: block; width: 26px; height: 26px; }
   .analyza li.pozor .ik { color: var(--bad); }
   .analyza li.pozor { font-weight: 600; }
-  .dennik .ik { width: 48px; font-weight: 600; }
   summary { cursor: pointer; padding: 10px 0; font-weight: 600; }
 
   /* ---------- ťahák ---------- */
-  .tahak { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 36px 40px; margin-top: 32px; }
-  .tahak svg { display: block; width: 100%; height: 92px; background: var(--plocha); border-radius: 6px; margin-bottom: 14px; }
-  .tahak path { fill: none; stroke: var(--g-kg); stroke-width: 3; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
-  .tahak .pozor path { stroke: var(--bad); }
-  .tahak p { margin: 6px 0 0; }
-  .tahak b { font-weight: 600; }
+  .kapitola { margin-top: 44px; }
+  .plan { position: relative; height: clamp(220px, 32vw, 340px); margin: 34px 0 0 44px; }
+  .plan svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .plan path { fill: none; stroke: var(--g-kg); stroke-width: 3.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; transition: opacity .15s, stroke-width .15s; }
+  .plan path.pozor { stroke: var(--bad); }
+  .plan .ma path { opacity: .22; } .plan .ma path.on { opacity: 1; stroke-width: 6; }
+  .plan .pasmo { position: absolute; top: 0; bottom: 0; padding: 6px 10px; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; }
+  .plan .os, .plan .cas { position: absolute; color: var(--muted); font-size: 15px; line-height: 1; }
+  .plan .os { right: calc(100% + 8px); transform: translateY(-50%); white-space: nowrap; }
+  .plan .cas { top: calc(100% + 9px); transform: translateX(-50%); }
+  .plan .rysa { position: absolute; left: 0; right: 0; border-top: 1px solid light-dark(#16283a1f, #eaf1f61f); }
+  .bod { position: absolute; width: 44px; height: 44px; min-height: 0; padding: 0; margin: -22px 0 0 -22px; background: none; border: 0; display: grid; place-items: center; }
+  .cis { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--g-kg); color: light-dark(#fff, #10202f); font: 700 17px/1 "Familjen Grotesk", sans-serif; box-shadow: 0 0 0 3px var(--bg); flex: none; }
+  .pozor > .cis { background: var(--bad); }
+  .bod.on .cis { scale: 1.25; }
+  .rovna { border-top: 3.5px solid var(--bad); margin: 28px 0 22px; }
+  .vysvet { list-style: none; padding: 0; margin: 48px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 26px 32px; }
+  .vysvet li { display: flex; gap: 14px; cursor: pointer; }
+  .vysvet li.on h4 { text-decoration: underline; text-underline-offset: 4px; }
+  .vysvet h4 { line-height: 30px; } .vysvet p { margin: 2px 0 0; }
 
   /* ---------- nastavenia ---------- */
   .cast { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 16px clamp(24px, 5vw, 72px); padding: 36px 0; border-top: 1px solid var(--line); }
   .cast .help { margin-top: 10px; }
+  .diel { padding: 22px 0 6px; } h4 { font: 700 18px/1.2 "Familjen Grotesk", "Segoe UI", sans-serif; margin: 0; }
+  .krat { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(92px, auto); gap: 0 12px; align-items: end; }
+  .krat i, .krat output { font-style: normal; line-height: 46px; } .krat i { color: var(--muted); font-size: 22px; } .krat output { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .diel .help { margin: 8px 0 0; }
+  .jedn { position: relative; display: block; } .jedn input { padding-right: 44px; appearance: textfield; } .jedn input::-webkit-inner-spin-button { appearance: none; }
+  .jedn span { position: absolute; right: 13px; top: 0; line-height: 46px; color: var(--muted); pointer-events: none; }
+  .spolu { margin: 26px 0 0; padding-top: 16px; border-top: 2px solid var(--text); display: flex; justify-content: space-between; font-size: 19px; } .spolu b { font-variant-numeric: tabular-nums; }
   .stavS { background: var(--plocha); border-radius: 6px; padding: 14px 18px; margin: 18px 0 32px; }
   .kod { font-family: ui-monospace, Consolas, monospace; background: var(--plocha); padding: 14px; border-radius: 6px; overflow-wrap: anywhere; margin: 0 0 12px; }
 
@@ -132,16 +155,16 @@ document.documentElement.dataset.obdobie = ['zima', 'jar', 'leto', 'jesen'][Math
   .kroky li { counter-increment: k; position: relative; padding-left: 46px; }
   .kroky li::before { content: counter(k); position: absolute; left: 0; top: -4px; font: 700 32px/1.1 "Familjen Grotesk", sans-serif; color: var(--g-kg); }
   .uloz { position: sticky; bottom: 0; background: var(--bg); border-top: 1px solid var(--line); padding: 14px 0; margin-bottom: 24px; }
-  .foot { text-align: center; color: var(--muted); font-size: 15px; padding: 24px; }
 
   @media (max-width: 820px) {
-    .uvod, .dvoj, .cast { grid-template-columns: minmax(0, 1fr); }
+    .uvod, .deje, .cast { grid-template-columns: minmax(0, 1fr); }
     .hodnoty { padding: 0 0 8px; }
     .stojan { justify-self: center; max-width: 460px; }
     .hore nav { order: 9; width: 100%; } .hore nav button { flex: 1; padding-inline: 4px; }
     .hore { gap: 4px; } .krajina { height: 30%; } nav .pc { display: none; } #obdobia button { padding-inline: 9px; }
     .stojan > svg { width: 66%; } .pri { left: 72%; font-size: 16px; } .pri.ciara::before { width: 16px; right: calc(100% + 5px); }
     #prihlasenie { margin-bottom: 24px; padding: 20px; }
+    .krat { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 0 8px; } .krat i:last-of-type { display: none; } .krat output { grid-column: 1 / -1; line-height: 1.4; margin-top: 8px; } .krat output::before { content: 'Spolu '; font-weight: 400; }
   }
   /* mobil na šírku: nízka krajina, aby bolo vidno graf */
   @media (orientation: landscape) and (max-height: 500px) { .stojan { max-width: 330px; } .chartbox { height: calc(100vh - 90px); } #sTeraz { font-size: 72px; } }
@@ -154,6 +177,7 @@ document.documentElement.dataset.obdobie = ['zima', 'jar', 'leto', 'jesen'][Math
     <path stroke="light-dark(#6b5a4a, #1a2630)" stroke-width="6" d="M556 120v80M612 100v90M1372 70v90M1424 90v80"/>
     <g fill="var(--koruna)"><ellipse cx="556" cy="112" rx="25" ry="44"/><ellipse cx="612" cy="86" rx="31" ry="58"/><ellipse cx="1372" cy="56" rx="31" ry="58"/><ellipse cx="1424" cy="84" rx="25" ry="44"/></g>
     <path fill="#0b1c2b" opacity=".13" d="M556 68a25 44 0 0 1 0 88zM612 28a31 58 0 0 1 0 116zM1372-2a31 58 0 0 1 0 116zM1424 40a25 44 0 0 1 0 88z"/>
+    <path fill="var(--sneh)" d="M534 92c2-16 12-25 22-25s20 9 22 25c-8 5-12-3-20 0s-16 6-24 0zM585 60c3-20 14-33 27-33s24 13 27 33c-9 7-15-3-25 1s-20 7-29-1zM1345 30c3-20 14-33 27-33s24 13 27 33c-9 7-15-3-25 1s-20 7-29-1zM1402 64c2-16 12-25 22-25s20 9 22 25c-8 5-12-3-20 0s-16 6-24 0z"/>
     <path fill="var(--kopec2)" d="M0 190C220 130 420 210 660 180S1120 110 1440 180V330H0z"/>
     <path fill="var(--trava)" d="M0 262C300 214 560 236 820 244S1240 226 1440 250V330H0z"/>
   </svg>
@@ -191,8 +215,8 @@ document.documentElement.dataset.obdobie = ['zima', 'jar', 'leto', 'jesen'][Math
     </div>
     <div class="stojan">
       <svg id="ul" viewBox="0 0 380 420" role="img" aria-label="Úľ na váhe"></svg>
-      <div class="pri dnu" style="top:14%">Vonku <b id="sVonku">–</b></div>
-      <div class="pri ciara dnu" style="top:50%">V úli <b id="sTeplota">–</b> <span id="sVlhkost"></span></div>
+      <div class="pri dnu" style="top:14%">Teplota vonku <b id="sVonku">–</b></div>
+      <div class="pri ciara dnu" style="top:50%">Teplota v úli <b id="sTeplota">–</b> <span id="sVlhkost"></span></div>
       <div class="pri ciara dnu" style="top:80%">Batéria váhy <b id="sBateria">–</b></div>
     </div>
   </div>
@@ -229,45 +253,23 @@ document.documentElement.dataset.obdobie = ['zima', 'jar', 'leto', 'jesen'][Math
     </section>
 
     <section class="pas tien">
-      <div class="dvoj">
+      <div class="deje">
         <div>
           <h2>Čo sa deje v úli</h2>
-          <ul class="analyza" id="analyza"><li>Načítavam…</li></ul>
-          <p class="help">Automatický odhad iba z hmotnosti, nie istota. Keď niečo nesedí, pozri sa do úľa. <span id="analyzaCas"></span></p>
+          <p class="help" style="margin-top:12px">Automatický odhad iba z hmotnosti, nie istota. Keď niečo nesedí, pozri sa do úľa. <span id="analyzaCas"></span></p>
         </div>
-        <div>
-          <h2>Prírastok po dňoch</h2>
-          <p class="help" style="margin-top:12px">Posledných 30 dní. Zelený stĺpec: úľ v ten deň pribral. Červený: ubudol.</p>
-          <div style="position:relative;height:280px"><canvas id="grafDni"></canvas></div>
-          <div id="dniSprava" class="help"></div>
-        </div>
+        <ul class="analyza" id="analyza"><li>Načítavam…</li></ul>
       </div>
-    </section>
-
-    <section class="pas">
-      <details id="dennik">
-        <summary>Čo hlási váha: <span id="dennikPosledne" style="font-weight:400"></span></summary>
-        <p class="help">Správy, ktoré váha posiela pri každom meraní. Najnovšie hore.</p>
-        <ul class="analyza dennik" id="dennikZoznam"></ul>
-      </details>
     </section>
   </div>
 
   <!-- ŤAHÁK -->
   <section id="tahak" class="pas hidden">
-    <h2>Čo znamenajú zmeny hmotnosti</h2>
-    <p class="help" style="margin-top:12px">Nájdi krivku, ktorá sa podobá na tvoj graf.</p>
-    <div class="tahak">
-      <div><svg viewBox="0 0 320 92" preserveAspectRatio="none" aria-hidden="true"><path d="M12 74C80 72 96 60 130 52S190 48 220 34 280 22 308 16"/></svg><h3>Cez deň pomaly priberá</h3><p><b>+0,5 až +5 kg za deň.</b> Znáška, včely nosia nektár. Čím viac, tým silnejšia znáška. Na jar a v lete je to dobrá správa.</p></div>
-      <div><svg viewBox="0 0 320 92" preserveAspectRatio="none" aria-hidden="true"><path d="M12 34C60 28 90 26 120 28S210 56 250 60 296 62 308 62"/></svg><h3>V noci trochu ubudne</h3><p><b>0,2 až 1 kg.</b> Normálne. Včely z nektáru odparujú vodu a robia z neho med.</p></div>
-      <div><svg viewBox="0 0 320 92" preserveAspectRatio="none" aria-hidden="true"><path d="M12 30C40 30 50 62 78 62S118 26 146 26 186 60 214 60 254 22 280 22L308 24"/></svg><h3>Ráno klesne, večer stúpne</h3><p>Lietavky ráno odletia na pašu a večer sa vrátia. Čím väčší rozdiel, tým silnejšie včelstvo.</p></div>
-      <div class="pozor"><svg viewBox="0 0 320 92" preserveAspectRatio="none" aria-hidden="true"><path d="M12 26 150 24 162 60 308 62"/></svg><h3>Náhly pokles o 1 až 4 kg</h3><p><b>Cez deň, od mája do júla.</b> Pravdepodobne rojenie: časť včiel s matkou odletela. Skontroluj úľ a okolie.</p></div>
-      <div class="pozor"><svg viewBox="0 0 320 92" preserveAspectRatio="none" aria-hidden="true"><path d="M12 14 170 14 176 80 308 80"/></svg><h3>Náhly veľký pokles</h3><p><b>Viac ako 4 kg.</b> Niekto z úľa niečo zobral, napríklad pri vytáčaní medu, alebo bol úľ otvorený. Ak si to nebol ty, skontroluj ho.</p></div>
-      <div><svg viewBox="0 0 320 92" preserveAspectRatio="none" aria-hidden="true"><path d="M12 72 140 70 148 28 308 26"/></svg><h3>Náhly prírastok</h3><p>Pridaný nadstavok, kŕmenie, sneh na streche alebo niečo leží na úli.</p></div>
-      <div><svg viewBox="0 0 320 92" preserveAspectRatio="none" aria-hidden="true"><path d="M12 20C80 24 110 34 160 42S260 62 308 72"/></svg><h3>V sezóne pomaly ubúda</h3><p>Nie je znáška (zlé počasie, nič nekvitne) a včely míňajú zásoby. Ak to trvá viac dní, zváž prikŕmenie.</p></div>
-      <div><svg viewBox="0 0 320 92" preserveAspectRatio="none" aria-hidden="true"><path d="M12 34 308 54"/></svg><h3>V zime ubúda po troche</h3><p><b>0,1 až 0,3 kg za deň.</b> Normálna zimná spotreba. Ak ubúda rýchlejšie alebo je zásob málo, včelstvo môže vyhladovať.</p></div>
-      <div class="pozor"><svg viewBox="0 0 320 92" preserveAspectRatio="none" aria-hidden="true"><path d="M12 46H308"/></svg><h3>Dlho sa nemení vôbec</h3><p><b>Ani o gramy.</b> Váha možno neposiela údaje, alebo je včelstvo veľmi slabé. Pozri, kedy bolo posledné meranie.</p></div>
-    </div>
+    <h2>Ako čítať graf hmotnosti</h2>
+    <p class="help" style="margin-top:12px">Krivky sú vymyslený príklad, nie tvoje merania. Ťukni na číslo alebo na text a zvýrazní sa kus krivky, o ktorom je reč.</p>
+    <div id="tahakObr"></div>
+    <div class="kapitola"><h3>Rovná čiara, ktorá sa vôbec nehýbe</h3><div class="rovna"></div>
+      <p>Živý úľ sa vždy aspoň trochu hýbe. Keď sa hmotnosť dlho nemení <b>ani o gramy</b>, váha možno neposiela údaje. Pozri na Prehľade, kedy bolo posledné meranie.</p></div>
   </section>
 
   <!-- NASTAVENIA -->
@@ -300,15 +302,20 @@ document.documentElement.dataset.obdobie = ['zima', 'jar', 'leto', 'jesen'][Math
       <label class="zas"><input type="checkbox" id="n_o"> Snímač teploty vonku (DS18B20)</label>
       </div>
     </div></div>
-    <div class="cast"><div><h3>Môj úľ</h3><p class="help">Hmotnosti v kg. Počíta sa z nich, koľko váži prázdny úľ, a teda koľko je v ňom medu a včiel.</p><p class="help">Keď nevieš presné čísla, vyber typ úľa a doplní sa odhad. Najpresnejšie je odvážiť diely priamo na váhe, cez displej alebo mobil.</p></div><div>
+    <div class="cast"><div><h3>Môj úľ</h3><p class="help">Napíš, koľko kilogramov vážia jednotlivé diely. Stránka z toho vypočíta, koľko váži prázdny úľ, a teda koľko je v ňom medu a včiel.</p><p class="help">Čo nemáš, nechaj na 0.</p><p class="help">Keď nevieš presné čísla, vyber typ úľa a doplní sa odhad. Najpresnejšie je odvážiť diely priamo na váhe, cez displej alebo mobil.</p></div><div>
       <label for="n_u">Typ úľa</label>
       <select id="n_u">
         <option value="0">– vyber –</option><option value="1">Langstroth</option><option value="2">Dadant</option>
         <option value="3">Optimal (39 × 24)</option><option value="4">B-úľ (39 × 24)</option><option value="5">Zander</option><option value="6">Iný / nenašiel som svoj</option>
       </select>
-      <div class="row2" id="ulPolia"></div>
-      <p style="margin-top:16px">Prázdny úľ spolu: <b id="ulSpolu">–</b></p>
-
+      <div class="diel"><h4>Nadstavky</h4><div class="krat">
+        <div data-p="c">Jeden nadstavok, bez plástov</div><i>×</i><div data-p="b">Počet nadstavkov</div><i>=</i><output id="ulNad">–</output></div></div>
+      <div class="diel"><h4>Plásty v nadstavkoch</h4><div class="krat">
+        <div data-p="f">Prázdny vystavaný plást</div><i>×</i><div data-p="e">Plástov v jednom nadstavku</div><i>=</i><output id="ulPla">–</output></div>
+        <p class="help" id="ulPlaVysv"></p></div>
+      <div class="diel"><h4>Ostatné diely</h4><div class="row2">
+        <div data-p="a">Dno</div><div data-p="g">Strecha</div><div data-p="h">Uteplivka</div><div data-p="j">Materská mriežka</div><div data-p="l">Iné</div></div></div>
+      <p class="spolu">Prázdny úľ spolu <b id="ulSpolu">–</b></p>
     </div></div>
     <div class="uloz rad"><button id="ulozNast">Uložiť nastavenia</button><div id="nastSprava"></div></div>
     </div>
@@ -358,7 +365,6 @@ document.documentElement.dataset.obdobie = ['zima', 'jar', 'leto', 'jesen'][Math
     </ol>
   </section>
 </main>
-<div class="foot">verzia stránky 16</div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
@@ -368,7 +374,6 @@ let graf = null, dni = 1, cisloPoziadavky = 0;
 let posledneData = null;
 let kanalInfo = null;      // ktoré polia má kanál v ThingSpeaku zapnuté
 let poslednyGraf = [];     // údaje z hlavného grafu (na stiahnutie)
-let grafDni = null, posledneDni = null;
 
 // ---------- pamäť prehliadača ----------
 function citaj(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
@@ -380,12 +385,11 @@ const ulozPrihlasenie = p => pis('ulovaVaha', p);
 // ---------- ThingSpeak ----------
 const cislo = v => (v != null && v !== '' && !isNaN(parseFloat(v))) ? parseFloat(v) : null;
 
-async function stiahni(p, dni, priemer, extra) {
+async function stiahni(p, dni, priemer) {
   const url = `https://api.thingspeak.com/channels/${encodeURIComponent(p.kanal)}/feeds.json`
     + `?api_key=${encodeURIComponent(p.kluc)}&results=8000`
     + (dni ? `&days=${dni}` : '')        // dni = 0: posledných 8000 meraní, graf sa prispôsobí
     + (priemer ? `&average=${priemer}` : '&status=true')
-    + (extra || '')
     + `&_=${Date.now()}`;
   const r = await fetch(url, { cache: 'no-store' });
   if (!r.ok) throw new Error('zle');
@@ -538,7 +542,7 @@ function ukazStatistiky(data) {
 const FARBY_ULA = ['#f2b522', '#d4512f', '#2f7fb5', '#f3efe2'];
 function nakresliUl(pocet) {
   const n = Math.min(12, Math.max(1, pocet || 1)), v = Math.min(78, 236 / n), dole = 350;
-  const vrch = dole - n * v, mesiac = new Date().getMonth() + 1;
+  const vrch = dole - n * v, leta = document.documentElement.dataset.obdobie !== 'zima';
   let s = `<circle cx="64" cy="70" r="34" fill="light-dark(#fff6cf, #f4efdc)"/><ellipse cx="200" cy="408" rx="180" ry="11" fill="#0b1c2b" opacity=".18"/>`;
   // váha pod úľom
   s += '<path fill="#5d6c78" d="M44 386h34v18H44zM302 386h34v18h-34z"/><path fill="#c3ced6" d="M22 368h336v18H22z"/><path fill="#8c9aa5" d="M22 380h336v6H22z"/>';
@@ -554,8 +558,8 @@ function nakresliUl(pocet) {
   // strecha, v zime so snehom
   s += `<path fill="#e4eaee" d="M34 ${vrch - 26}h312v26H34z"/><path fill="#9fb0bc" d="M34 ${vrch - 8}h312v8H34z"/><path fill="#0b1c2b" opacity=".14" d="M290 ${vrch - 26}h56v26h-56z"/>`
     + `<path fill="var(--sneh)" d="M30 ${vrch - 24}c-4-20 24-26 52-24 30-14 70-12 104-6 40-10 88-8 118 4 26-2 48 8 46 26-10 10-22 2-30 0-14 14-28 2-40 0-30 8-60-2-90 0-20 10-44 4-60 0-20 14-34 4-50 0-16 8-46 12-50 0z"/>`;
-  // včely lietajú od marca do októbra
-  if (mesiac >= 3 && mesiac <= 10) for (const [x, y] of [[98, 318], [20, 296], [282, 326], [352, 250], [14, 214], [120, 334]])
+  // včely lietajú, len keď nie je zima
+  if (leta) for (const [x, y] of [[98, 318], [20, 296], [282, 326], [352, 250], [14, 214], [120, 334]])
     s += `<g transform="translate(${x} ${y})"><ellipse cx="-2" cy="-5" rx="4" ry="5" fill="#fff" opacity=".75"/><ellipse rx="7" ry="4.5" fill="#2a1c08"/><path stroke="#f2b522" stroke-width="2.4" d="M-1.5-4v8M2.5-3.6v7.2"/></g>`;
   $('ul').innerHTML = s + `<path fill="light-dark(transparent, #0b172570)" d="M34 ${vrch - 26}h312v26h-16v${dole - vrch}h12v18h16v18H22v-18h16v-18h12V${vrch}H34z"/>`;
 }
@@ -606,7 +610,6 @@ function pouziVzhlad() {
   $('vzhlad').innerHTML = ikona(jeTmavy() ? 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 1v2M12 21v2M1 12h2M21 12h2M4 4l1.5 1.5M18.5 18.5 20 20M4 20l1.5-1.5M18.5 5.5 20 4' : 'M20 14A8.5 8.5 0 0 1 10 4a8.5 8.5 0 1 0 10 10z');
   document.querySelector('meta[name=theme-color]').content = jeTmavy() ? '#0b1725' : '#8cc4e6';
   if (graf) nakresli(poslednyGraf);                    // grafy majú farby z vzhľadu, treba ich prekresliť
-  if (posledneDni && grafDni) nakresliDni(...posledneDni);
 }
 $('vzhlad').onclick = () => {
   const novy = jeTmavy() ? 'svetly' : 'tmavy';
@@ -628,43 +631,6 @@ function kontrolaThingSpeak() {
     + chyba.map(([f, n]) => `Field ${f.slice(5)} (${n})`).join(', ')
     + '. Bez nich sa neuložia niektoré údaje ani nastavenia. V ThingSpeaku otvor svoj kanál → <b>Channel Settings</b> → zaškrtni ich → <b>Save Channel</b>.';
   k.classList.remove('hidden');
-}
-
-// ---------- prírastok po dňoch ----------
-function nakresliDni(denne, dva) {
-  posledneDni = [denne, dva];
-  // prvé meranie z každého dňa
-  const body = [];
-  for (const z of denne) if (z.kg != null) {
-    const kluc = z.t.toDateString();
-    if (!body.length || body[body.length - 1].t.toDateString() !== kluc) body.push(z);
-  }
-  const posl = posledna(dva, 'kg');
-  if (posl) body.push({ t: new Date(), kg: posl.kg });   // dnešok: od rána po teraz
-  const dni = [];
-  for (let i = 1; i < body.length; i++) {
-    const den = new Date(body[i - 1].t);
-    dni.push({ den, r: body[i].kg - body[i - 1].kg });
-  }
-  if (grafDni) grafDni.destroy();
-  $('dniSprava').textContent = dni.length ? '' : 'Zobrazí sa, keď budú merania aspoň z 2 dní.';
-  grafDni = new Chart($('grafDni'), {
-    type: 'bar',
-    data: {
-      labels: dni.map(d => d.den.toLocaleDateString('sk-SK', { day: 'numeric', month: 'numeric' })),
-      datasets: [{ data: dni.map(d => +d.r.toFixed(2)),
-        backgroundColor: dni.map(d => d.r >= 0 ? css('--good') : css('--bad')), borderRadius: 2 }]
-    },
-    options: {
-      maintainAspectRatio: false,
-      plugins: { legend: { display: false },
-        tooltip: { callbacks: { label: c => kg2(c.parsed.y) } } },
-      scales: {
-        x: { ticks: { color: css('--muted'), maxTicksLimit: 10 }, grid: { display: false } },
-        y: { ticks: { color: css('--muted'), maxTicksLimit: 5, callback: v => String(+v.toFixed(2)).replace('.', ',') + ' kg' }, grid: { color: css('--line') }, border: { display: false } }
-      }
-    }
-  });
 }
 
 // ---------- stiahnutie dát do Excelu (.xlsx s formátovaním) ----------
@@ -879,14 +845,19 @@ function parametreUla() {
 }
 const UL_POLIA = [['a', 'Dno'], ['g', 'Strecha'], ['c', 'Jeden nadstavok'], ['b', 'Počet nadstavkov'], ['f', 'Prázdny vystavaný plást'],
   ['e', 'Plástov v jednom nadstavku'], ['h', 'Uteplivka'], ['j', 'Materská mriežka'], ['l', 'Iné']];
-$('ulPolia').innerHTML = UL_POLIA.map(([k, n]) => {
-  const kusy = 'be'.includes(k);
-  return `<div><label for="n_${k}">${n}</label><input id="n_${k}" type="number" min="0" max="${k === 'b' ? 12 : k === 'e' ? 20 : 100}" step="${kusy ? 1 : 0.01}" inputmode="${kusy ? 'numeric' : 'decimal'}"></div>`;
-}).join('');
+// políčko s jednotkou: kg pri hmotnostiach, ks pri počtoch
+document.querySelectorAll('[data-p]').forEach(d => {
+  const k = d.dataset.p, kusy = 'be'.includes(k);
+  d.innerHTML = `<label for="n_${k}">${d.textContent}</label><span class="jedn"><input id="n_${k}" type="number" min="0" max="${k === 'b' ? 12 : k === 'e' ? 20 : 100}" step="${kusy ? 1 : 0.01}" inputmode="${kusy ? 'numeric' : 'decimal'}"><span>${kusy ? 'ks' : 'kg'}</span></span>`;
+});
 const pole = k => parseFloat(String($('n_' + k).value).replace(',', '.'));
 function ulSpolu() {
   const n = {}; for (const [k] of UL_POLIA) n[k] = pole(k) || 0;
-  $('ulSpolu').textContent = prazdnyUl(n).toFixed(2).replace('.', ',') + ' kg';
+  const slovo = (x, a, b, c) => x + ' ' + (x === 1 ? a : x > 1 && x < 5 ? b : c), plastov = n.b * n.e;
+  $('ulNad').textContent = sk(n.b * n.c, 2) + ' kg';
+  $('ulPla').textContent = sk(plastov * n.f, 2) + ' kg';
+  $('ulPlaVysv').textContent = `${slovo(n.b, 'nadstavok', 'nadstavky', 'nadstavkov')} po ${slovo(n.e, 'plást', 'plásty', 'plástov')} je spolu ${slovo(plastov, 'plást', 'plásty', 'plástov')}.`;
+  $('ulSpolu').textContent = sk(prazdnyUl(n), 2) + ' kg';
 }
 // typ úľa doplní odhad: plást asi 0,25 kg, zvyšok hmotnosti nadstavka je drevo
 $('n_u').onchange = () => {
@@ -1045,6 +1016,56 @@ function rozbor(dva, tyzden) {
     `<li class="${v.pozor ? 'pozor' : ''}"><span class="ik">${ikona(ZNAK[v.ik] || CAS)}</span><span>${v.text}</span></li>`).join('');
 }
 
+// ---------- ťahák: vymyslený deň a rok v úli, čísla na krivke patria k textom pod ňou ----------
+const PASMO = { noc: 'light-dark(#1d3f66, #7fb0e0)', zima: '#4d9ad0', jar: '#5fb04a', leto: '#e8b100', jesen: '#b8761c' };
+// rok: hmotnosť v zlomových dňoch, medzi nimi rovno a s drobným denným kolísaním
+const ROK = [[0, 38], [78, 30.5], [100, 31.5], [128, 37], [129, 34], [150, 40], [151, 46], [192, 62], [193, 41], [238, 35.5], [241, 37], [262, 47], [290, 45.5], [365, 39]];
+const rokKg = d => { const i = Math.max(1, ROK.findIndex(z => z[0] >= d)), [a, b] = [ROK[i - 1], ROK[i]];
+  return a[1] + (b[1] - a[1]) * (d - a[0]) / (b[0] - a[0]) + (d > 78 && d < 290 ? Math.sin(d * 1.9) * .28 + Math.sin(d * .7) * .3 : Math.sin(d * .6) * .12); };
+const DEN = [[0, 41], [2, 40.8], [4, 40.62], [6, 40.45], [7, 40.3], [8, 39.75], [9, 39.35], [10, 39.3], [11, 39.55], [12.5, 40.1], [14, 40.65], [15.5, 41.2], [17, 41.75], [18.5, 42.4], [19.5, 42.75], [20.5, 42.9], [22, 42.8], [24, 42.62]];
+const TAHAK = [
+  { h: 'Jeden deň v lete', body: DEN, x: [0, 24], y: [38.8, 43.6], osY: [39, 40, 41, 42, 43], casy: [[0, '0:00'], [6, '6:00'], [12, '12:00'], [18, '18:00'], [24, '24:00']],
+    pasma: [[0, 5, 'noc', 'noc'], [21, 24, 'noc', 'noc']],
+    veci: [
+      { od: 0, po: 6, b: 3.4, h: 'V noci trochu ubudne', t: '<b>0,2 až 1 kg.</b> Včely sušia nektár na med a voda sa odparí. Je to normálne.' },
+      { od: 6, po: 10, b: 8, h: 'Ráno klesne', t: 'Včely odleteli na pašu. Čím väčší pokles, tým viac lietaviek máš a tým silnejšie je včelstvo.' },
+      { od: 10, po: 18.5, b: 14, h: 'Cez deň stúpa', t: 'Včely nosia nektár a peľ. Keď prší alebo nič nekvitne, krivka zostane skoro rovná.' },
+      { od: 18.5, po: 24, b: 20.5, h: 'Večer je viac ako včera', t: '<b>+0,5 až +5 kg za deň</b> je znáška. Čím viac, tým lepšie. Keď je večer menej ako včera, včely míňajú zásoby.' }] },
+  { h: 'Celý rok', body: Array.from({ length: 366 }, (_, d) => [d, rokKg(d)]), x: [0, 365], y: [26, 68], osY: [30, 40, 50, 60], casy: [[0, 'jan.'], [90, 'apríl'], [181, 'júl'], [273, 'okt.'], [365, 'dec.']],
+    pasma: [[0, 59, 'zima', 'zima'], [59, 151, 'jar', 'jar'], [151, 243, 'leto', 'leto'], [243, 334, 'jesen', 'jeseň'], [334, 365, 'zima', '']],
+    veci: [
+      { od: 0, po: 78, b: 38, h: 'V zime ubúda po troche', t: '<b>0,1 až 0,3 kg za deň.</b> Včely jedia zásoby. Keď ubúda rýchlejšie, môžu do jari vyhladovať.' },
+      { od: 78, po: 128, b: 104, p: [-6, -30], h: 'Na jar začne stúpať', t: 'Kvitnú prvé stromy a včely nosia nektár. Priprav si nadstavky.' },
+      { od: 128, po: 129, b: 128.5, p: [0, 38], pozor: 1, h: 'Náhly pokles o 1 až 4 kg', t: '<b>Cez deň, od mája do júla.</b> Pravdepodobne rojenie: časť včiel s matkou odletela. Skontroluj úľ a okolie.' },
+      { od: 150, po: 151, b: 150.5, p: [-24, -8], h: 'Náhly skok hore', t: 'Pridal si nadstavok alebo si kŕmil. Keď si nič nerobil, niečo leží na úli, napríklad sneh alebo konár.' },
+      { od: 151, po: 192, b: 170, p: [-22, -16], h: 'Hlavná znáška', t: 'Krivka ide deň po dni hore. Keď sa stúpanie zastaví, znáška sa skončila.' },
+      { od: 192, po: 193, b: 192.5, p: [26, 0], pozor: 1, h: 'Náhly veľký pokles', t: '<b>Viac ako 4 kg.</b> Vytáčanie medu alebo otvorený úľ. Ak si to nebol ty, hneď ho skontroluj.' },
+      { od: 193, po: 238, b: 216, p: [0, 30], h: 'V lete pomaly ubúda', t: 'Nič nekvitne a včely míňajú zásoby. Ak to trvá viac dní, zváž prikŕmenie.' },
+      { od: 238, po: 262, b: 250, p: [20, 12], h: 'Kŕmenie na zimu', t: 'Dávaš včelám cukor. Tu vidíš, koľko zásob im pribudlo.' }] }];
+$('tahakObr').innerHTML = TAHAK.map((k, i) => {
+  const X = x => (x - k.x[0]) / (k.x[1] - k.x[0]) * 100, Y = y => (1 - (y - k.y[0]) / (k.y[1] - k.y[0])) * 100;
+  const vyska = x => { const j = Math.max(1, k.body.findIndex(z => z[0] >= x)), [a, b] = [k.body[j - 1], k.body[j]]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); };
+  const ciara = (od, po) => 'M' + [[od, vyska(od)], ...k.body.filter(z => z[0] > od && z[0] < po), [po, vyska(po)]].map(z => X(z[0]).toFixed(2) + ' ' + Y(z[1]).toFixed(2)).join('L');
+  const useky = []; let kde = k.x[0];
+  k.veci.forEach((v, j) => { if (v.od > kde) useky.push([kde, v.od, -1]); useky.push([v.od, v.po, j, v.pozor]); kde = v.po; });
+  if (kde < k.x[1]) useky.push([kde, k.x[1], -1]);
+  return `<div class="kapitola" data-k="${i}"><h3>${k.h}</h3><div class="plan">`
+    + k.pasma.map(([od, po, f, n]) => `<div class="pasmo" style="left:${X(od)}%;width:${X(po) - X(od)}%;background:color-mix(in srgb, ${PASMO[f]} 15%, transparent)">${n}</div>`).join('')
+    + k.osY.map(y => `<div class="rysa" style="top:${Y(y)}%"></div><div class="os" style="top:${Y(y)}%">${y} kg</div>`).join('')
+    + k.casy.map(([x, t], j) => `<div class="cas" style="left:${X(x)}%${j === 0 ? ';transform:none' : j === k.casy.length - 1 ? ';transform:translateX(-100%)' : ''}">${t}</div>`).join('')
+    + `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><g>${useky.map(([od, po, j, z]) => `<path data-v="${j}" class="${z ? 'pozor' : ''}" d="${ciara(od, po)}"/>`).join('')}</g></svg>`
+    + k.veci.map((v, j) => `<button class="bod${v.pozor ? ' pozor' : ''}" data-v="${j}" aria-label="${j + 1}. ${v.h}" style="left:calc(${X(v.b)}% + ${(v.p || [0])[0]}px);top:calc(${Y(vyska(v.b))}% + ${(v.p || [0, 0])[1]}px)"><span class="cis">${j + 1}</span></button>`).join('')
+    + `</div><ol class="vysvet">` + k.veci.map((v, j) => `<li data-v="${j}" class="${v.pozor ? 'pozor' : ''}"><span class="cis">${j + 1}</span><div><h4>${v.h}</h4><p>${v.t}</p></div></li>`).join('') + '</ol></div>';
+}).join('');
+document.querySelectorAll('.kapitola[data-k]').forEach(k => {
+  const zvyrazni = v => { k.querySelectorAll('[data-v]').forEach(e => e.classList.toggle('on', e.dataset.v === v)); k.querySelector('g').classList.toggle('ma', v != null); };
+  k.querySelectorAll('.bod, li').forEach(e => {
+    e.onclick = () => { zvyrazni(e.dataset.v); if (e.matches('.bod')) k.querySelector(`li[data-v="${e.dataset.v}"]`).scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
+    e.onmouseenter = () => zvyrazni(e.dataset.v);
+  });
+  k.onmouseleave = () => zvyrazni(null);
+});
+
 // ---------- načítanie všetkého ----------
 async function obnov() {
   const p = nacitajPrihlasenie();
@@ -1053,13 +1074,11 @@ async function obnov() {
   const mojeDni = dni;
   $('chyba2').textContent = '';
   try {
-    const [data, dva, tyzden, denne] = await Promise.all([
-      stiahni(p, mojeDni, priemerPre(mojeDni)), stiahni(p, 2, 0), stiahni(p, 7, 20),
-      stiahni(p, 31, 0, '&timescale=1440')]);   // prvá hodnota z každého dňa
+    const [data, dva, tyzden] = await Promise.all([
+      stiahni(p, mojeDni, priemerPre(mojeDni)), stiahni(p, 2, 0), stiahni(p, 7, 20)]);
     if (moje !== cisloPoziadavky) return;
     poslednyGraf = data;
     kontrolaThingSpeak();
-    nakresliDni(denne, dva);
     posledneData = { dva, tyzden };
     najdiNastavenia(dva);
     vyplnNast();
@@ -1067,7 +1086,7 @@ async function obnov() {
     nakresli(data);
     rozbor(dva, tyzden);
     kalUkaz();
-    ukazOznamADennik(dva);
+    ukazOznam(dva);
     skontrolujUdalosti(dva);
     // keď váha niečo vybavuje, obnovujeme častejšie
     const posl = dva.length ? dva[dva.length - 1] : null;
@@ -1206,8 +1225,8 @@ function dalsieMeranieText() {
   return d.t > Date.now() ? 'okolo ' + cas(new Date(d.t)) : 'hneď, ako bude mať Wi-Fi';
 }
 
-// oznam hore + denník správ z váhy
-function ukazOznamADennik(dva) {
+// oznam hore
+function ukazOznam(dva) {
   const o = $('oznam');
   const pr = posledna(dva, 'prikaz');
   const posl = dva.length ? dva[dva.length - 1] : null;
@@ -1219,10 +1238,6 @@ function ukazOznamADennik(dva) {
     o.innerHTML = `Váha ešte nevybavila tvoju požiadavku (${pr.prikaz === 1 ? 'otvoriť nastavenie Wi-Fi' : 'vynulovať'}). Urobí to pri najbližšom meraní, ${dalsieMeranieText()}.`;
     o.classList.remove('hidden');
   } else o.classList.add('hidden');
-
-  const spravy = dva.filter(z => z.stav).slice(-15).reverse();
-  $('dennikPosledne').textContent = spravy.length ? cas(spravy[0].t) + ' ' + spravy[0].stav.slice(0, 60) + (spravy[0].stav.length > 60 ? '…' : '') : 'zatiaľ nič';
-  $('dennikZoznam').innerHTML = spravy.map(z => `<li><span class="ik">${cas(z.t)}</span><span>${bezHtml(z.stav)}</span></li>`).join('');
 }
 
 // ---------- kalibrácia: zmeria rozdiel pred a po položení známeho predmetu ----------
