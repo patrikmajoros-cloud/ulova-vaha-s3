@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Úľová váha</title>
-<meta name="verzia" content="23">
+<meta name="verzia" content="24">
 <!-- údaje smú odísť iba do ThingSpeaku, nikam inam -->
 <meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://api.thingspeak.com; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'">
 <meta name="theme-color" content="#8cc4e6">
@@ -292,6 +292,10 @@ document.documentElement.dataset.obdobie = OBDOBIA.includes(skusObdobie) ? skusO
     </div></div>
     <div class="cast"><div><h3>Upozornenia</h3><p class="help" id="upozorneniaStav">Stránka ti pípne a pošle oznámenie, keď váha zapne Wi-Fi, keď sa vynuluje, a keď úľ náhle stratí váhu (možné rojenie). Musí však zostať otvorená, hoci aj v inom okne. Čo sa stalo, kým bola zatvorená, ti povie hneď po otvorení.</p></div><div>
       <button id="zapniUpozornenia" class="ghost">Zapnúť upozornenia</button>
+      <label for="mail" style="margin-top:18px">E-mail pri náhlom poklese</label>
+      <input id="mail" type="email" autocomplete="email" placeholder="meno@example.com">
+      <div class="rad" style="margin-top:10px"><button id="mailUloz">Uložiť e-mail</button><button id="mailVypni" class="ghost hidden">Neposielať e-maily</button></div>
+      <p class="help" id="mailStav"></p>
     </div></div>
     <div>
     <div class="cast"><div><h3>Meranie, čas a displej</h3><p class="help">Odporúčané je merať každých 15 minút. Kratší čas len na skúšanie, rýchlejšie míňa batériu.</p><p class="help">Tie isté nastavenia sú na displeji váhy aj v mobile. Čo zmeníš na jednom mieste, prenesie sa na ostatné. Pri dvoch zmenách platí novšia.</p></div><div>
@@ -965,6 +969,47 @@ $('zapniUpozornenia').onclick = prepniUpozornenia;
 // prehliadač pustí zvuk až po prvom kliknutí na stránku
 document.addEventListener('click', () => { if (upoz.zapnute && !zvuk) { try { zvuk = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } }, { once: true });
 
+// ---------- e-mail ----------
+// Adresu stránka zapíše do ThingSpeaku ako hlásenie „MAIL adresa“ (alebo „MAIL -“, keď sa nemá posielať).
+// Odtiaľ si ju berie program u Googlu, ktorý e-maily posiela, aj keď je stránka zatvorená.
+let mailZnamy = null, mailHlada = '';
+function najdiMail(data) {
+  for (let i = data.length - 1; i >= 0; i--) { const x = /^MAIL (\S+)$/.exec(data[i].stav); if (x) return x[1]; }
+  return null;
+}
+function ukazMail() {
+  const adresa = mailZnamy && mailZnamy !== '-' ? mailZnamy : '';
+  if (document.activeElement !== $('mail')) $('mail').value = adresa;
+  $('mailVypni').classList.toggle('hidden', !adresa);
+}
+async function nacitajMail(dva) {
+  const p = nacitajPrihlasenie();
+  if (mailHlada !== p.kanal) { mailHlada = p.kanal; mailZnamy = null; $('mail').value = ''; $('mailStav').textContent = ''; }
+  let x = najdiMail(dva);
+  if (!x && mailZnamy == null) {
+    mailZnamy = '-';
+    try { x = najdiMail(await stiahni(p, 0, 0)); } catch (e) { mailZnamy = null; }
+    if (mailHlada !== p.kanal) return;
+  }
+  if (x) mailZnamy = x;
+  ukazMail();
+}
+async function ulozMail(adresa) {
+  $('mailStav').textContent = 'Ukladám…'; $('mailUloz').disabled = $('mailVypni').disabled = true;
+  try {
+    await zapis({ status: 'MAIL ' + (adresa || '-') });
+    mailZnamy = adresa || '-'; $('mail').blur(); ukazMail();
+    $('mailStav').textContent = adresa ? '✓ Uložené. Do 10 minút ti na túto adresu príde potvrdenie. Ak nepríde, pozri Spam alebo ešte nie je zapnuté posielanie u Googlu.' : '✓ E-maily sa už nebudú posielať.';
+  } catch (e) { $('mailStav').textContent = chybaZapisu(e); }
+  $('mailUloz').disabled = $('mailVypni').disabled = false;
+}
+$('mailUloz').onclick = () => {
+  const a = $('mail').value.trim();
+  if (!/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/.test(a)) { $('mailStav').textContent = 'Napíš jednu celú adresu, napríklad meno@example.com.'; return; }
+  ulozMail(a);
+};
+$('mailVypni').onclick = () => ulozMail('');
+
 // sleduje nové udalosti a upozorní len na tie, ktoré prišli po otvorení stránky
 let videne = null;
 function skontrolujUdalosti(dva) {
@@ -978,11 +1023,15 @@ function skontrolujUdalosti(dva) {
     }
   }
   // náhly pokles hlási aj vtedy, keď prišiel ešte pred otvorením stránky; ten istý pokles len raz
-  const n = nahlyPokles, kanal = (nacitajPrihlasenie() || {}).kanal, stary = citaj('ulovaVahaPokles');
-  if (upoz.zapnute && n && !(stary && stary.kanal === kanal && +n.t <= stary.t + 3600000)) {
-    pis('ulovaVahaPokles', { kanal, t: +n.t });
-    upozorni(n.roj ? '⚠️ Možné rojenie' : '⚠️ Úľ náhle stratil váhu',
-      `${denCas(n.t)} ubudlo ${kg2(-n.r).slice(1)}. ` + (n.roj ? 'Skontroluj úľ a okolie.' : 'Ak si z úľa nič nezobral, skontroluj ho.'));
+  // hľadá len po poslednom nahlásenom, aby starší väčší pokles nezakryl nový
+  const kanal = (nacitajPrihlasenie() || {}).kanal, stary = citaj('ulovaVahaPokles');
+  const od = stary && stary.kanal === kanal ? stary.t + 3600000 : 0;
+  const { pokles, prirastok } = nahleZmeny(dva.filter(z => z.kg != null && +z.t > od));
+  if (upoz.zapnute && pokles && pokles.r <= -Math.min(1, parametreUla().roj[0]) && !lenNachvilu(pokles, prirastok)) {
+    const roj = vyzeraNaRoj(pokles);
+    pis('ulovaVahaPokles', { kanal, t: +pokles.t });
+    upozorni(roj ? '⚠️ Možné rojenie' : '⚠️ Úľ náhle stratil váhu',
+      `${denCas(pokles.t)} ubudlo ${kg2(-pokles.r).slice(1)}. ` + (roj ? 'Skontroluj úľ a okolie.' : 'Ak si z úľa nič nezobral, skontroluj ho.'));
   }
   if (posl && (!videne || posl.t > videne)) videne = posl.t;
 }
@@ -1035,15 +1084,30 @@ $('ulozKal').onclick = async () => {
 };
 
 // ---------- rozbor: čo sa deje v úli ----------
-let nahlyPokles = null;     // posledný náhly pokles za 48 hodín: { t, r, roj }
+// najväčší pokles a prírastok do 60 minút
+function nahleZmeny(body) {
+  let pokles = null, prirastok = null;
+  for (let i = 0; i < body.length; i++) {
+    for (let j = i - 1; j >= 0 && body[i].t - body[j].t <= 60 * 60000; j--) {
+      const r = body[i].kg - body[j].kg;
+      if (r < 0 && (!pokles || r < pokles.r)) pokles = { r, t: body[i].t };
+      if (r > 0 && (!prirastok || r > prirastok.r)) prirastok = { r, t: body[i].t };
+    }
+  }
+  return { pokles, prirastok };
+}
+const lenNachvilu = (p, q) => p && q && p.r <= -1 && q.r >= 1 && Math.abs(p.t - q.t) <= 3 * 3600000
+  && Math.abs(q.r + p.r) < 0.3 * Math.max(q.r, -p.r);
+function vyzeraNaRoj(p) {
+  const U = parametreUla(), m = p.t.getMonth() + 1, h = p.t.getHours();
+  return m >= 4 && m <= 7 && h >= 9 && h <= 17 && -p.r >= U.roj[0] && -p.r <= U.roj[1];
+}
 function rozbor(dva, tyzden) {
-  nahlyPokles = null;
   const vystup = [];
   const pridaj = (ik, text, pozor) => vystup.push({ ik, text, pozor });
   const body = dva.filter(z => z.kg != null);
   const mesiac = new Date().getMonth() + 1;
   const sezona = mesiac >= 3 && mesiac <= 9;
-  const rojenie = mesiac >= 4 && mesiac <= 7;
   const U = parametreUla();
   $('analyzaCas').textContent = 'Počíta sa samo z nových meraní. Aktualizované o ' + cas(new Date()) + '.';
 
@@ -1068,26 +1132,15 @@ function rozbor(dva, tyzden) {
   }
 
   // 2. Náhle zmeny (do 60 minút) za posledných 48 h
-  let pokles = null, prirastok = null;
-  for (let i = 0; i < body.length; i++) {
-    for (let j = i - 1; j >= 0 && body[i].t - body[j].t <= 60 * 60000; j--) {
-      const r = body[i].kg - body[j].kg;
-      if (r < 0 && (!pokles || r < pokles.r)) pokles = { r, t: body[i].t };
-      if (r > 0 && (!prirastok || r > prirastok.r)) prirastok = { r, t: body[i].t };
-    }
-  }
+  let { pokles, prirastok } = nahleZmeny(body);
   // pokles a prírastok blízko seba a podobne veľké = len dočasná manipulácia (otvorený úľ, niečo položené a zobraté)
-  if (pokles && prirastok && pokles.r <= -1 && prirastok.r >= 1 && Math.abs(pokles.t - prirastok.t) <= 3 * 3600000
-      && Math.abs(prirastok.r + pokles.r) < 0.3 * Math.max(prirastok.r, -pokles.r)) {
+  if (lenNachvilu(pokles, prirastok)) {
     const prvy = pokles.t < prirastok.t ? pokles : prirastok;
     pridaj('🔧', `${denCas(prvy.t)} sa hmotnosť na chvíľu zmenila o ${Math.max(prirastok.r, -pokles.r).toFixed(1).replace('.', ',')} kg a potom sa vrátila. Asi bol úľ otvorený alebo na ňom niečo chvíľu ležalo.`);
     pokles = null; prirastok = null;
   }
   if (pokles && pokles.r <= -Math.min(1, U.roj[0])) {
-    const h = pokles.t.getHours();
-    const roj = rojenie && -pokles.r >= U.roj[0] && -pokles.r <= U.roj[1] && h >= 9 && h <= 17;
-    nahlyPokles = { ...pokles, roj };
-    if (roj) {
+    if (vyzeraNaRoj(pokles)) {
       pridaj('⚠️', `${denCas(pokles.t)} úľ náhle stratil ${kg2(-pokles.r).slice(1)}. Cez deň v sezóne rojenia to často znamená <b>rojenie</b>. Skontroluj úľ a okolie.`, true);
     } else {
       pridaj('✋', `${denCas(pokles.t)} úľ náhle stratil ${kg2(-pokles.r).slice(1)}. Asi si niečo z úľa zobral alebo bol otvorený. Ak si to nebol ty, skontroluj úľ.`, true);
@@ -1242,6 +1295,7 @@ async function obnov() {
     kalUkaz();
     ukazOznam(dva);
     skontrolujUdalosti(dva);
+    nacitajMail(dva);
     // keď váha niečo vybavuje, obnovujeme častejšie
     const posl = dva.length ? dva[dva.length - 1] : null;
     clearTimeout(window._rychlo);
