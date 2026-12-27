@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Úľová váha</title>
-<meta name="verzia" content="20">
+<meta name="verzia" content="21">
 <meta name="theme-color" content="#8cc4e6">
 <script>
 // vzhľad (svetlý / tmavý) a ročné obdobie sa nastavia ešte pred vykreslením, aby stránka neblikla
@@ -404,7 +404,9 @@ async function stiahni(p, dni, priemer, od, po) {
   }));
 }
 // pri dlhších obdobiach priemery, inak by ThingSpeak poslal len posledných 8000 meraní
-const priemerPre = d => d >= 90 ? 240 : d >= 30 ? 60 : d >= 7 ? 20 : 0;
+// kým má kanál menej ako 8000 meraní, zmestia sa všetky a priemer netreba, takže krivka má pri každom priblížení rovnaký tvar
+const malyKanal = () => kanalInfo && kanalInfo.last_entry_id < 8000;
+const priemerPre = d => malyKanal() ? 0 : d >= 90 ? 240 : d >= 30 ? 60 : d >= 7 ? 20 : 0;
 
 // Pole 8 je „Med a včely“ (celková váha bez prázdneho úľa). Do tejto chvíle v ňom bol interval merania.
 const MED_OD = new Date('2026-12-27T15:15:00Z');
@@ -682,7 +684,7 @@ function zmenaPohladu() {
 // na vlastný výrez stiahneme trojnásobok jeho šírky, aby bolo kam posúvať
 function vyrez() {
   const s = pohlad.x1 - pohlad.x0, od = pohlad.x0 - s, po = Math.max(od + s, Math.min(Date.now(), pohlad.x1 + s)), d = 3 * s / DENMS;
-  return { od, po, priemer: d <= 5 ? 0 : d <= 30 ? 20 : d <= 100 ? 60 : d <= 1000 ? 240 : 1440 };
+  return { od, po, priemer: malyKanal() || d <= 5 ? 0 : d <= 30 ? 20 : d <= 100 ? 60 : d <= 1000 ? 240 : 1440 };
 }
 let cisloVyrezu = 0;
 async function dotiahni() {
