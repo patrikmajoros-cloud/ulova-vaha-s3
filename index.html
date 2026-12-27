@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Úľová váha</title>
-<meta name="verzia" content="17">
+<meta name="verzia" content="18">
 <meta name="theme-color" content="#8cc4e6">
 <script>
 // vzhľad (svetlý / tmavý) a ročné obdobie sa nastavia ešte pred vykreslením, aby stránka neblikla
@@ -28,7 +28,7 @@ document.documentElement.dataset.obdobie = OBDOBIA.includes(skusObdobie) ? skusO
     --nebo1: light-dark(#8cc4e6, #0b1725); --nebo2: light-dark(#e3f3f7, #27476a); --koruna: light-dark(#4f8a45, #12302c); --sneh: transparent; }
   :root[data-obdobie="jar"] { --koruna: light-dark(#f3bfd0, #6b4a60); }
   :root[data-obdobie="jesen"] { --kopec1: light-dark(#e3c07a, #4a3f2c); --kopec2: light-dark(#cf9a4c, #3c3122); --trava: light-dark(#a8823f, #2d2619); --koruna: light-dark(#cf6a2c, #5a3420); }
-  :root[data-obdobie="zima"] { --nebo1: light-dark(#5aa0d0, #0b1725); --nebo2: light-dark(#c9e2ef, #27476a); --kopec1: light-dark(#93b9d0, #2c4a66); --kopec2: light-dark(#b4d0e0, #365776); --trava: light-dark(#d3e4ee, #40637f); --koruna: light-dark(#3f6b68, #1d3850); --sneh: light-dark(#ffffff, #c6d9e6); }
+  :root[data-obdobie="zima"] { --kopec1: light-dark(#d3e4ee, #2c4a66); --kopec2: light-dark(#e6f0f5, #365776); --trava: light-dark(#f8fbfc, #40637f); --koruna: light-dark(#6d93a6, #1d3850); --sneh: light-dark(#ffffff, #c6d9e6); }
   :root[data-vzhlad="svetly"] { color-scheme: light; }
   :root[data-vzhlad="tmavy"] { color-scheme: dark; }
 
@@ -142,7 +142,7 @@ document.documentElement.dataset.obdobie = OBDOBIA.includes(skusObdobie) ? skusO
   .diel { padding: 22px 0 6px; } h4 { font: 700 18px/1.2 "Familjen Grotesk", "Segoe UI", sans-serif; margin: 0; }
   .krat { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(92px, auto); gap: 0 12px; align-items: end; }
   .krat i, .krat output { font-style: normal; line-height: 46px; } .krat i { color: var(--muted); font-size: 22px; } .krat output { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .diel .help { margin: 8px 0 0; }
+  .diel:first-child { padding-top: 0; } .diel .help { margin: 8px 0 0; }
   .jedn { position: relative; display: block; } .jedn input { padding-right: 44px; appearance: textfield; } .jedn input::-webkit-inner-spin-button { appearance: none; }
   .jedn span { position: absolute; right: 13px; top: 0; line-height: 46px; color: var(--muted); pointer-events: none; }
   .spolu { margin: 26px 0 0; padding-top: 16px; border-top: 2px solid var(--text); display: flex; justify-content: space-between; font-size: 19px; } .spolu b { font-variant-numeric: tabular-nums; }
@@ -177,7 +177,6 @@ document.documentElement.dataset.obdobie = OBDOBIA.includes(skusObdobie) ? skusO
     <path stroke="light-dark(#6b5a4a, #1a2630)" stroke-width="6" d="M556 120v80M612 100v90M1372 70v90M1424 90v80"/>
     <g fill="var(--koruna)"><ellipse cx="556" cy="112" rx="25" ry="44"/><ellipse cx="612" cy="86" rx="31" ry="58"/><ellipse cx="1372" cy="56" rx="31" ry="58"/><ellipse cx="1424" cy="84" rx="25" ry="44"/></g>
     <path fill="#0b1c2b" opacity=".13" d="M556 68a25 44 0 0 1 0 88zM612 28a31 58 0 0 1 0 116zM1372-2a31 58 0 0 1 0 116zM1424 40a25 44 0 0 1 0 88z"/>
-    <path fill="var(--sneh)" d="M534 92c2-16 12-25 22-25s20 9 22 25c-8 5-12-3-20 0s-16 6-24 0zM585 60c3-20 14-33 27-33s24 13 27 33c-9 7-15-3-25 1s-20 7-29-1zM1345 30c3-20 14-33 27-33s24 13 27 33c-9 7-15-3-25 1s-20 7-29-1zM1402 64c2-16 12-25 22-25s20 9 22 25c-8 5-12-3-20 0s-16 6-24 0z"/>
     <path fill="var(--kopec2)" d="M0 190C220 130 420 210 660 180S1120 110 1440 180V330H0z"/>
     <path fill="var(--trava)" d="M0 262C300 214 560 236 820 244S1240 226 1440 250V330H0z"/>
   </svg>
@@ -302,12 +301,7 @@ document.documentElement.dataset.obdobie = OBDOBIA.includes(skusObdobie) ? skusO
       <label class="zas"><input type="checkbox" id="n_o"> Snímač teploty vonku (DS18B20)</label>
       </div>
     </div></div>
-    <div class="cast"><div><h3>Môj úľ</h3><p class="help">Napíš, koľko kilogramov vážia jednotlivé diely. Stránka z toho vypočíta, koľko váži prázdny úľ, a teda koľko je v ňom medu a včiel.</p><p class="help">Čo nemáš, nechaj na 0.</p><p class="help">Keď nevieš presné čísla, vyber typ úľa a doplní sa odhad. Najpresnejšie je odvážiť diely priamo na váhe, cez displej alebo mobil.</p></div><div>
-      <label for="n_u">Typ úľa</label>
-      <select id="n_u">
-        <option value="0">– vyber –</option><option value="1">Langstroth</option><option value="2">Dadant</option>
-        <option value="3">Optimal (39 × 24)</option><option value="4">B-úľ (39 × 24)</option><option value="5">Zander</option><option value="6">Iný / nenašiel som svoj</option>
-      </select>
+    <div class="cast"><div><h3>Môj úľ</h3><p class="help">Napíš, koľko kilogramov vážia jednotlivé diely. Stránka z toho vypočíta, koľko váži prázdny úľ, a teda koľko je v ňom medu a včiel.</p><p class="help">Čo nemáš, nechaj na 0.</p><p class="help">Keď nevieš presné čísla, odváž diely priamo na váhe, cez displej alebo mobil.</p></div><div>
       <div class="diel"><h4>Nadstavky</h4><div class="krat">
         <div data-p="c">Jeden nadstavok, bez plástov</div><i>×</i><div data-p="b">Počet nadstavkov</div><i>=</i><output id="ulNad">–</output></div></div>
       <div class="diel"><h4>Plásty v nadstavkoch</h4><div class="krat">
@@ -528,7 +522,7 @@ function ukazStatistiky(data) {
   }
   document.querySelectorAll('.intervalText').forEach(e => e.textContent = N ? N.i : '?');
   const m = posledna(data, 'med');
-  $('sMed').innerHTML = m ? `${sk(m.med, 2)} <small>kg</small>` : N && prazdnyUl(N) <= 0 ? `<button class="ghost" onclick="karta('nastavenia');$('n_u').scrollIntoView({block:'center'})">Vyplniť „Môj úľ“</button>` : nic('čaká na ďalšie meranie');
+  $('sMed').innerHTML = m ? `${sk(m.med, 2)} <small>kg</small>` : N && prazdnyUl(N) <= 0 ? `<button class="ghost" onclick="karta('nastavenia');$('ulNad').scrollIntoView({block:'center'})">Vyplniť „Môj úľ“</button>` : nic('čaká na ďalšie meranie');
   const t = posledna(data, 'tep'), v = posledna(data, 'vlh'), o = posledna(data, 'von'), b = posledna(data, 'bat');
   $('sTeplota').innerHTML = t ? sk(t.tep, 1) + ' °C' : nic('nemeria');
   $('sVlhkost').textContent = v ? `vlhkosť ${v.vlh.toFixed(0)} %` : '';
@@ -820,28 +814,15 @@ function skontrolujUdalosti(dva) {
   if (posl && (!videne || posl.t > videne)) videne = posl.t;
 }
 
-// ---------- typ úľa ----------
-// Orientačné údaje podľa typu úľa (odhady, nie presné čísla):
-//   nadstavok, zaklad = hmotnosť nadstavka s prázdnymi plástmi a dna se strechou (kg)
-//   zima   = koľko zásob potrebuje včelstvo v takom úli na zimu (kg)
-//   roj    = aký veľký náhly pokles ešte vyzerá ako roj (väčší úľ = silnejšie včelstvo = väčší roj)
-//   silna  = od akého denného prírastku je to silná znáška
-//   vcely  = hmotnosť včiel a plodu v sezóne
-const ULE = {
-  langstroth: { nazov: 'Langstroth', nadstavok: 7,   zaklad: 6, zima: 18, roj: [1.5, 4],   silna: 2,   vcely: 3 },
-  dadant:     { nazov: 'Dadant',     nadstavok: 9,   zaklad: 7, zima: 20, roj: [2, 5],     silna: 2.5, vcely: 3.5 },
-  optimal:    { nazov: 'Optimal',    nadstavok: 5.5, zaklad: 5, zima: 14, roj: [1, 3],     silna: 1.5, vcely: 2 },
-  bul:        { nazov: 'B-úľ',       nadstavok: 6,   zaklad: 5, zima: 14, roj: [1, 3],     silna: 1.5, vcely: 2 },
-  zander:     { nazov: 'Zander',     nadstavok: 6,   zaklad: 5, zima: 16, roj: [1.2, 3.5], silna: 1.8, vcely: 2.5 },
-};
-const VSEOBECNY = { nazov: 'tvoj úľ', zima: 16, roj: [1, 4], silna: 2, vcely: 2.5 };
-const TYPY = ['', 'langstroth', 'dadant', 'optimal', 'bul', 'zander', 'iny'];
+// ---------- hranice pre rozbor (odhady, nie presné čísla) ----------
+//   zima  = koľko zásob potrebuje včelstvo na zimu (kg)
+//   roj   = aký veľký náhly pokles ešte vyzerá ako roj (kg)
+//   silna = od akého denného prírastku je to silná znáška (kg)
+//   vcely = hmotnosť včiel a plodu v sezóne (kg)
 function parametreUla() {
-  const t = (N && ULE[TYPY[N.u]]) || VSEOBECNY;
   // viac nadstavkov v sezóne = silnejšie včelstvo -> väčší roj aj znáška
-  const n = N ? N.b || 1 : 2;
-  const k = Math.min(1.4, Math.max(0.8, 0.8 + 0.15 * (n - 1)));
-  return { ...t, roj: [t.roj[0] * k, t.roj[1] * k], silna: t.silna * k, vcely: t.vcely * k };
+  const k = Math.min(1.4, Math.max(0.8, 0.65 + 0.15 * (N ? N.b || 1 : 2)));
+  return { zima: 16, roj: [1 * k, 4 * k], silna: 2 * k, vcely: 2.5 * k };
 }
 const UL_POLIA = [['a', 'Dno'], ['g', 'Strecha'], ['c', 'Jeden nadstavok'], ['b', 'Počet nadstavkov'], ['f', 'Prázdny vystavaný plást'],
   ['e', 'Plástov v jednom nadstavku'], ['h', 'Uteplivka'], ['j', 'Materská mriežka'], ['l', 'Iné']];
@@ -859,19 +840,10 @@ function ulSpolu() {
   $('ulPlaVysv').textContent = `${slovo(n.b, 'nadstavok', 'nadstavky', 'nadstavkov')} po ${slovo(n.e, 'plást', 'plásty', 'plástov')} je spolu ${slovo(plastov, 'plást', 'plásty', 'plástov')}.`;
   $('ulSpolu').textContent = sk(prazdnyUl(n), 2) + ' kg';
 }
-// typ úľa doplní odhad: plást asi 0,25 kg, zvyšok hmotnosti nadstavka je drevo
-$('n_u').onchange = () => {
-  const u = ULE[TYPY[$('n_u').value]];
-  if (!u) return;
-  const p = pole('e') || 10;
-  $('n_a').value = (u.zaklad * 0.55).toFixed(1); $('n_g').value = (u.zaklad * 0.45).toFixed(1);
-  $('n_f').value = 0.25; $('n_c').value = Math.max(1, u.nadstavok - p * 0.25).toFixed(1);
-  ulSpolu();
-};
 $('nastavenia').addEventListener('input', e => { if (e.target.id.startsWith('n_')) { upravujem = true; $('nastSprava').textContent = ''; ulSpolu(); } });
 $('ulozNast').onclick = async () => {
   const s = $('nastSprava'), n = {};
-  for (const k of 'idabcefghjlu') n[k] = pole(k);
+  for (const k of 'idabcefghjl') n[k] = pole(k);
   for (const k of 'nrtoq') n[k] = $('n_' + k).checked ? 1 : 0;
   const zle = (k, a, b) => !(n[k] >= a && n[k] <= b);
   if (zle('i', 1, 240)) { s.textContent = 'Merať sa dá každých 1 až 240 minút.'; return; }
@@ -994,8 +966,8 @@ function rozbor(dva, tyzden) {
       let t = `Odhad zásob medu v úli: približne <b>${zasoby.toFixed(1).replace('.', ',')} kg</b>.`;
       if (dennyPriemer != null && dennyPriemer < -0.05) t += ` Pri terajšej spotrebe vydržia asi <b>${Math.round(zasoby / -dennyPriemer)} dní</b>.`;
       const malo = !sezona && zasoby < U.zima * 0.7;
-      if (malo) t += ` Na zimu je to málo (${U.nazov} potrebuje asi ${U.zima} kg), zváž kŕmenie.`;
-      else if (mesiac >= 8 && mesiac <= 9 && zasoby < U.zima) t += ` Na zimu potrebuje ${U.nazov} asi ${U.zima} kg, chýba ešte ${(U.zima - zasoby).toFixed(0)} kg. Čas na zimné kŕmenie.`;
+      if (malo) t += ` Na zimu je to málo (tvoj úľ potrebuje asi ${U.zima} kg), zváž kŕmenie.`;
+      else if (mesiac >= 8 && mesiac <= 9 && zasoby < U.zima) t += ` Na zimu potrebuje tvoj úľ asi ${U.zima} kg, chýba ešte ${(U.zima - zasoby).toFixed(0)} kg. Čas na zimné kŕmenie.`;
       pridaj('🍯', t, malo);
     }
   } else {
