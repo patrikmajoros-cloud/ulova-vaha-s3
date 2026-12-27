@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Úľová váha</title>
-<meta name="verzia" content="21">
+<meta name="verzia" content="22">
 <meta name="theme-color" content="#8cc4e6">
 <script>
 // vzhľad (svetlý / tmavý) a ročné obdobie sa nastavia ešte pred vykreslením, aby stránka neblikla
@@ -1128,10 +1128,13 @@ function rozbor(dva, tyzden) {
   if (prazdna > 0) {
     const vcely = sezona ? U.vcely : U.vcely * 0.6;   // orientačná hmotnosť včiel a plodu
     const zasoby = posl.kg - prazdna - vcely;
-    if (zasoby < 0) {
+    const kg1 = x => x.toFixed(1).replace('.', ',') + ' kg';
+    if (posl.kg < prazdna) {
       pridaj('🏠', 'Zásoby sa nedajú odhadnúť: úľ váži menej ako zadaný prázdny úľ. Skontroluj hmotnosti v Nastaveniach, v časti Môj úľ.');
+    } else if (zasoby < 0) {
+      pridaj('🏠', `Med sa zatiaľ nedá odhadnúť. Po odpočítaní prázdneho úľa (${kg1(prazdna)}) ostáva ${kg1(posl.kg - prazdna)}, a to je menej, než v tomto období bežne vážia samotné včely (asi ${kg1(vcely)}).`);
     } else {
-      let t = `Odhad zásob medu v úli: približne <b>${zasoby.toFixed(1).replace('.', ',')} kg</b>.`;
+      let t = `Odhad zásob medu v úli: približne <b>${kg1(zasoby)}</b>. Včely sú rátané ako ${kg1(vcely)}, takže je to len orientačné.`;
       if (dennyPriemer != null && dennyPriemer < -0.05) t += ` Pri terajšej spotrebe vydržia asi <b>${Math.round(zasoby / -dennyPriemer)} dní</b>.`;
       const malo = !sezona && zasoby < U.zima * 0.7;
       if (malo) t += ` Na zimu je to málo (tvoj úľ potrebuje asi ${U.zima} kg), zváž kŕmenie.`;
