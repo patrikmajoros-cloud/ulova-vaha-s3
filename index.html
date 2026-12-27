@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Úľová váha</title>
-<meta name="verzia" content="19">
+<meta name="verzia" content="20">
 <meta name="theme-color" content="#8cc4e6">
 <script>
 // vzhľad (svetlý / tmavý) a ročné obdobie sa nastavia ešte pred vykreslením, aby stránka neblikla
@@ -250,7 +250,7 @@ document.documentElement.dataset.obdobie = OBDOBIA.includes(skusObdobie) ? skusO
       <div>
         <div class="chartbox"><canvas id="graf"></canvas><div id="osY" class="os"></div><div id="osX" class="os"></div></div>
         <div id="chyba2" class="err"></div>
-        <p class="help">Graf posunieš ťahaním a priblížiš kolieskom alebo dvoma prstami. Ťahaním za čísla vpravo alebo za čas dole ho roztiahneš. Dvojklik ho vráti späť.</p>
+        <p class="help">Graf posunieš ťahaním a priblížiš kolieskom alebo dvoma prstami. Ťahaním za čísla vpravo alebo za čas dole ho roztiahneš. Dvojklik na graf ho vráti späť, dvojklik na čísla vpravo nastaví výšku sám.</p>
         <div style="margin-top:14px"><button id="stiahnut" class="ghost">Stiahnuť dáta z grafu (Excel)</button></div>
       </div>
     </section>
@@ -574,7 +574,7 @@ function css(n) {
 }
 if (window.Chart) { Chart.defaults.font.family = '"Source Sans 3", "Segoe UI", sans-serif'; Chart.defaults.font.size = 15; }
 // čo graf práve ukazuje: pohlad = null je zvolené obdobie, inak vlastný výrez (y0 = null: výška sa prispôsobuje sama)
-let pohlad = null, nacitane = { od: 0, po: 0, priemer: 0 }, body = [], tahanie = false;
+let pohlad = null, nacitane = { od: 0, po: 0, priemer: 0 }, body = [], tahanie = false, noveData = false;
 const MINMS = 60000, DENMS = 86400000;
 function rozsahX() {
   if (pohlad) return [pohlad.x0, pohlad.x1];
@@ -642,7 +642,7 @@ function nakresli(data) {
   Object.assign(graf.data.datasets[0], { data: body, borderColor: farba, pointBackgroundColor: farba, pointBorderColor: farba,
     backgroundColor: farba.replace('rgb(', 'rgba(').replace(')', ', .1)') });
   o.x.ticks.color = o.y.ticks.color = text; o.x.border.color = o.y.grid.color = ciary;
-  prekresli();
+  noveData = true; prekresli();
 }
 // prepočíta iba výrez, údaje ostávajú
 function prekresli() {
@@ -650,7 +650,9 @@ function prekresli() {
   const [a, b] = rozsahX(), vidno = body.filter(z => z.x >= a && z.x <= b), [c, d] = rozsahY(vidno), o = graf.options.scales;
   o.x.min = a; o.x.max = b; o.y.min = c; o.y.max = d;
   // nový objekt, lebo zmenu bodiek v starom by si graf nevšimol
-  graf.data.datasets = [{ ...graf.data.datasets[0], pointRadius: vidno.length > 60 ? 0 : 3 }];
+  const r = vidno.length > 60 ? 0 : 3, ds = graf.data.datasets[0];
+  if (noveData || ds.pointRadius !== r) graf.data.datasets = [{ ...ds, pointRadius: r }];
+  noveData = false;
   graf.update('none');
   $('chyba2').textContent = vidno.length ? '' : 'V tomto období nie sú žiadne merania.';
 }
@@ -666,11 +668,10 @@ function vlastne() {
 let ramec = 0;
 const zaciatok = () => +new Date((kanalInfo && kanalInfo.created_at) || 0) || Date.now() - 1000 * DENMS;
 const najdlhsie = () => Math.max(100 * DENMS, 1.5 * (Date.now() - zaciatok()));
+const sirka = s => Math.min(najdlhsie(), Math.max(10 * MINMS, s));
 function posun(x0, x1) {
-  const s = Math.min(najdlhsie(), Math.max(10 * MINMS, x1 - x0)), stred = (x0 + x1) / 2;
-  if (s !== x1 - x0) { x0 = stred - s / 2; x1 = stred + s / 2; }
-  // ďaleko za dnešok ani pred založenie kanála sa odísť nedá
-  const p = Math.min(0, Date.now() + s / 2 - x1) || Math.max(0, zaciatok() - s / 2 - x0);
+  // z merania musí ostať vidno aspoň kúsok, inak sa graf nikam neposúva sám
+  const o = Math.min((x1 - x0) * .1, (Date.now() - zaciatok()) / 2), p = Math.min(0, Date.now() - o - x0) || Math.max(0, zaciatok() + o - x1);
   pohlad.x0 = x0 + p; pohlad.x1 = x1 + p;
   zmenaPohladu();
 }
@@ -680,7 +681,7 @@ function zmenaPohladu() {
 }
 // na vlastný výrez stiahneme trojnásobok jeho šírky, aby bolo kam posúvať
 function vyrez() {
-  const s = pohlad.x1 - pohlad.x0, od = pohlad.x0 - s, po = Math.max(od + s, Math.min(Date.now(), pohlad.x1 + s)), d = (po - od) / DENMS;
+  const s = pohlad.x1 - pohlad.x0, od = pohlad.x0 - s, po = Math.max(od + s, Math.min(Date.now(), pohlad.x1 + s)), d = 3 * s / DENMS;
   return { od, po, priemer: d <= 5 ? 0 : d <= 30 ? 20 : d <= 100 ? 60 : d <= 1000 ? 240 : 1440 };
 }
 let cisloVyrezu = 0;
@@ -688,7 +689,7 @@ async function dotiahni() {
   const p = nacitajPrihlasenie();
   if (!pohlad || !p) return;
   const v = vyrez(), n = nacitane;
-  if (pohlad.x0 >= n.od && (pohlad.x1 <= n.po || n.po > Date.now() - 90000) && v.priemer >= n.priemer) return;
+  if (pohlad.x0 >= n.od && (pohlad.x1 <= n.po || n.po > Date.now() - 90000) && v.priemer === n.priemer) return;
   const moje = ++cisloVyrezu;
   try {
     const data = await stiahni(p, 0, v.priemer, v.od, v.po);
@@ -716,17 +717,18 @@ async function dotiahni() {
     const p = [...prsty.values()], dx = p[0].x - zac.p[0].x, dy = p[0].y - zac.p[0].y, s = zac.x1 - zac.x0;
     if (!tahanie) { if (p.length < 2 && Math.hypot(dx, dy) < 4) return; tahanie = true; plocha.classList.add('taha'); vlastne(); }
     if (p.length > 1) {                                // dva prsty: približovanie okolo stredu medzi nimi
-      const r = Math.abs(p[0].x - p[1].x), r0 = Math.abs(zac.p[0].x - zac.p[1].x), k = Math.max(20, r0) / Math.max(20, r);
+      const r = Math.abs(p[0].x - p[1].x), r0 = Math.abs(zac.p[0].x - zac.p[1].x), k = sirka(s * Math.max(20, r0) / Math.max(20, r)) / s;
       const bod = zac.x0 + s * ((zac.p[0].x + zac.p[1].x) / 2 - vlavo()) / zac.w, x0 = bod - s * k * ((p[0].x + p[1].x) / 2 - vlavo()) / zac.w;
       posun(x0, x0 + s * k);
     } else if (zac.kde === 'x') {                      // os času: pravý okraj drží
       const od = q => Math.max(30, vlavo() + zac.w - q.x);
-      posun(zac.x1 - Math.max(10 * MINMS, s * od(p[0]) / od(zac.p[0])), zac.x1);
+      posun(zac.x1 - sirka(s * od(p[0]) / od(zac.p[0])), zac.x1);
     } else if (zac.kde === 'y') {                      // os hodnôt: stred drží
       const v = (zac.y1 - zac.y0) * Math.exp(dy / zac.h * 2), m = (zac.y0 + zac.y1) / 2;
       vyska(m, v);
     } else {
-      if (pohlad.y0 != null) { const o = dy / zac.h * (zac.y1 - zac.y0); pohlad.y0 = zac.y0 + o; pohlad.y1 = zac.y1 + o; }
+      // graf ide presne s myšou a mierka sa pri tom nemení
+      const o = dy / zac.h * (zac.y1 - zac.y0); pohlad.y0 = zac.y0 + o; pohlad.y1 = zac.y1 + o;
       posun(zac.x0 - dx / zac.w * s, zac.x1 - dx / zac.w * s);
     }
   };
@@ -744,7 +746,7 @@ async function dotiahni() {
     const j = e.deltaMode ? 30 : 1, { x0, x1 } = pohlad, s = x1 - x0;
     if (kde === 'y') { const y = graf.scales.y; vyska((y.min + y.max) / 2, (y.max - y.min) * Math.exp(e.deltaY * j * .0015)); return; }
     if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { const o = e.deltaX * j / graf.chartArea.width * s; posun(x0 + o, x1 + o); return; }
-    const f = Math.min(1, Math.max(0, (e.clientX - vlavo()) / graf.chartArea.width)), v = Math.min(najdlhsie(), Math.max(10 * MINMS, s * Math.exp(e.deltaY * j * .0015)));
+    const f = Math.min(1, Math.max(0, (e.clientX - vlavo()) / graf.chartArea.width)), v = sirka(s * Math.exp(e.deltaY * j * .0015));
     posun(x0 + (s - v) * f, x0 + (s - v) * f + v);
   };
   for (const [id, kde] of [['graf', 'g'], ['osX', 'x'], ['osY', 'y']]) {
